@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button, Field, Input, Notice } from '@/components/ui';
+import { submittedValues } from '@/lib/action-result';
 import { signUp } from '@/lib/auth/client-auth';
 import { ja } from '@/messages/ja';
 import { GoogleLoginSection } from '../google-button';
@@ -18,7 +19,13 @@ export function SignupForm() {
     <div className="space-y-5">
       <form action={formAction} className="space-y-4">
         <Field label={ja.auth.email}>
-          <Input name="email" type="email" autoComplete="email" required />
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            defaultValue={submittedValues(state)?.email}
+            required
+          />
         </Field>
         <Field label={ja.auth.password} hint={ja.auth.passwordHint}>
           <Input name="password" type="password" autoComplete="new-password" minLength={8} required />

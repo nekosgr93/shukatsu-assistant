@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button, Field, Input, Notice } from '@/components/ui';
+import { submittedValues } from '@/lib/action-result';
 import { requestPasswordReset } from '@/lib/auth/client-auth';
 import { ja } from '@/messages/ja';
 
@@ -17,7 +18,13 @@ export function ResetRequestForm() {
         <form action={formAction} className="space-y-4">
           <p className="text-sm text-stone-600">{ja.auth.resetDescription}</p>
           <Field label={ja.auth.email}>
-            <Input name="email" type="email" autoComplete="email" required />
+            <Input
+              name="email"
+              type="email"
+              autoComplete="email"
+              defaultValue={submittedValues(state)?.email}
+              required
+            />
           </Field>
           {state && !state.ok && <Notice tone="error">{state.error}</Notice>}
           <Button type="submit" disabled={pending} className="w-full">

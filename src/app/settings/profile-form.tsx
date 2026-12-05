@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { Button, Field, Input, Notice, Select } from '@/components/ui';
+import { submittedValues } from '@/lib/action-result';
 import { updateProfile } from '@/lib/profile/actions';
 import { ja } from '@/messages/ja';
 
@@ -20,17 +21,24 @@ export function ProfileForm({
 }) {
   const [state, formAction, pending] = useActionState(updateProfile, null);
   const [digestEnabled, setDigestEnabled] = useState(profile.digest_enabled);
+  // 失敗時顯示剛才送出的值；成功時顯示伺服器重新讀取的儲存值。
+  const values = submittedValues(state);
 
   return (
     <form action={formAction} className="space-y-4">
       <Field label={ja.profile.displayName}>
-        <Input name="displayName" defaultValue={profile.display_name} maxLength={50} />
+        <Input name="displayName" defaultValue={values?.displayName ?? profile.display_name} maxLength={50} />
       </Field>
       <Field label={ja.profile.notifyEmail}>
-        <Input name="notifyEmail" type="email" defaultValue={profile.notify_email} required />
+        <Input
+          name="notifyEmail"
+          type="email"
+          defaultValue={values?.notifyEmail ?? profile.notify_email}
+          required
+        />
       </Field>
       <Field label={ja.profile.timezone}>
-        <Select name="timezone" defaultValue={profile.timezone}>
+        <Select name="timezone" defaultValue={values?.timezone ?? profile.timezone}>
           {timezones.map((tz) => (
             <option key={tz} value={tz}>
               {tz}
@@ -56,7 +64,7 @@ export function ProfileForm({
             name="digestTime"
             type="time"
             step={300}
-            defaultValue={profile.digest_time.slice(0, 5)}
+            defaultValue={values?.digestTime ?? profile.digest_time.slice(0, 5)}
             className="w-32"
             required
           />

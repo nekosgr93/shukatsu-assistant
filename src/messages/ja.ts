@@ -52,6 +52,8 @@ export const ja = {
     backToLogin: 'ログイン画面へ',
     requestNewReset: 'パスワード再設定をやり直す',
     sessionExpired: 'セッションの有効期限が切れました。もう一度ログインしてください。',
+    recoveryLinkRequired:
+      'パスワードを変更するには、「パスワードをお忘れの方」から再設定メールを送信し、メール内のリンクからアクセスしてください。',
   },
 
   workspace: {

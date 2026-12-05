@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react';
 import { Button, Field, Input, Notice, Textarea } from '@/components/ui';
-import type { ActionResult } from '@/lib/action-result';
+import { submittedValues, type ActionResult } from '@/lib/action-result';
 import { ja } from '@/messages/ja';
 
 export function WorkspaceInfoForm({
@@ -14,18 +14,25 @@ export function WorkspaceInfoForm({
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const readOnly = Boolean(workspace.archived_at);
+  // 失敗時顯示剛才送出的值；成功時顯示伺服器重新讀取的儲存值。
+  const values = submittedValues(state);
 
   return (
     <form action={formAction} className="space-y-4">
       <fieldset disabled={readOnly || pending} className="space-y-4">
         <Field label={ja.workspace.name}>
-          <Input name="name" defaultValue={workspace.name} maxLength={100} required />
+          <Input name="name" defaultValue={values?.name ?? workspace.name} maxLength={100} required />
         </Field>
         <Field label={ja.workspace.startedOn}>
-          <Input name="startedOn" type="date" defaultValue={workspace.started_on} required />
+          <Input
+            name="startedOn"
+            type="date"
+            defaultValue={values?.startedOn ?? workspace.started_on}
+            required
+          />
         </Field>
         <Field label={ja.workspace.note}>
-          <Textarea name="note" defaultValue={workspace.note} maxLength={2000} />
+          <Textarea name="note" defaultValue={values?.note ?? workspace.note} maxLength={2000} />
         </Field>
       </fieldset>
       {state && <Notice tone={state.ok ? 'success' : 'error'}>{state.ok ? state.message : state.error}</Notice>}

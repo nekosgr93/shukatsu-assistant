@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState } from 'react';
 import { Button, Field, Input, Notice } from '@/components/ui';
-import type { ActionResult } from '@/lib/action-result';
+import { submittedValues, type ActionResult } from '@/lib/action-result';
 import { resendVerification, signIn } from '@/lib/auth/client-auth';
 import { ja } from '@/messages/ja';
 import { GoogleLoginSection } from '../google-button';
@@ -25,13 +25,14 @@ export function LoginForm() {
   );
   const [resendState, resendAction, resending] = useActionState(resendVerification, null);
 
-  const unverifiedEmail = state && !state.ok && state.needsVerification ? state.email : undefined;
+  const values = submittedValues(state);
+  const unverifiedEmail = state && !state.ok && state.needsVerification ? values?.email : undefined;
 
   return (
     <div className="space-y-5">
       <form action={formAction} className="space-y-4">
         <Field label={ja.auth.email}>
-          <Input name="email" type="email" autoComplete="email" required />
+          <Input name="email" type="email" autoComplete="email" defaultValue={values?.email} required />
         </Field>
         <Field label={ja.auth.password}>
           <Input name="password" type="password" autoComplete="current-password" required />
