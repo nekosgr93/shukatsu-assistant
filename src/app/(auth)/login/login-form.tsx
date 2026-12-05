@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useActionState } from 'react';
 import { Button, Field, Input, Notice } from '@/components/ui';
 import type { ActionResult } from '@/lib/action-result';
-import { resendVerification, signIn, signInWithGoogle } from '@/lib/auth/client-auth';
+import { resendVerification, signIn } from '@/lib/auth/client-auth';
 import { ja } from '@/messages/ja';
+import { GoogleLoginSection } from '../google-button';
 
 export function LoginForm() {
   const router = useRouter();
@@ -23,7 +24,6 @@ export function LoginForm() {
     null,
   );
   const [resendState, resendAction, resending] = useActionState(resendVerification, null);
-  const [googleState, googleAction, googlePending] = useActionState(signInWithGoogle, null);
 
   const unverifiedEmail = state && !state.ok && state.needsVerification ? state.email : undefined;
 
@@ -58,18 +58,7 @@ export function LoginForm() {
         </form>
       )}
 
-      <div className="flex items-center gap-3 text-xs text-stone-400">
-        <span className="h-px flex-1 bg-stone-200" />
-        {ja.auth.or}
-        <span className="h-px flex-1 bg-stone-200" />
-      </div>
-
-      <form action={googleAction} className="space-y-2">
-        <Button type="submit" variant="secondary" disabled={googlePending} className="w-full">
-          {ja.auth.googleLogin}
-        </Button>
-        {googleState && !googleState.ok && <Notice tone="error">{googleState.error}</Notice>}
-      </form>
+      <GoogleLoginSection />
 
       <div className="space-y-1 text-center text-sm">
         <p>

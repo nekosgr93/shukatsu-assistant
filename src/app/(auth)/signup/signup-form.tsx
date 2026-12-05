@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button, Field, Input, Notice } from '@/components/ui';
-import { signInWithGoogle, signUp } from '@/lib/auth/client-auth';
+import { signUp } from '@/lib/auth/client-auth';
 import { ja } from '@/messages/ja';
+import { GoogleLoginSection } from '../google-button';
 
 export function SignupForm() {
   const [state, formAction, pending] = useActionState(signUp, null);
-  const [googleState, googleAction, googlePending] = useActionState(signInWithGoogle, null);
 
   if (state?.ok) {
     return <Notice tone="success">{state.message}</Notice>;
@@ -31,18 +31,7 @@ export function SignupForm() {
         </Button>
       </form>
 
-      <div className="flex items-center gap-3 text-xs text-stone-400">
-        <span className="h-px flex-1 bg-stone-200" />
-        {ja.auth.or}
-        <span className="h-px flex-1 bg-stone-200" />
-      </div>
-
-      <form action={googleAction} className="space-y-2">
-        <Button type="submit" variant="secondary" disabled={googlePending} className="w-full">
-          {ja.auth.googleLogin}
-        </Button>
-        {googleState && !googleState.ok && <Notice tone="error">{googleState.error}</Notice>}
-      </form>
+      <GoogleLoginSection />
 
       <p className="text-center text-sm">
         {ja.auth.haveAccount}：

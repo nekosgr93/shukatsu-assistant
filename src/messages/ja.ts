@@ -119,4 +119,10 @@ export const ja = {
   placeholder: {
     comingSoon: 'この画面は準備中です。',
   },
+
+  notFound: {
+    title: 'ページが見つかりません',
+    description: 'お探しのページは存在しないか、アクセスする権限がありません。',
+    backHome: 'トップへ戻る',
+  },
 } as const;
