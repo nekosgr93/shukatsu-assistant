@@ -19,3 +19,12 @@ export async function requireUser() {
 
   return { supabase, user };
 }
+
+/** 登入、註冊等頁面用：已經登入就導回首頁。 */
+export async function redirectIfLoggedIn() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) redirect('/');
+}
