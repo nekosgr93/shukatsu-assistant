@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { UserMenu } from '@/components/app-shell/user-menu';
+import { WorkspaceLinks } from '@/components/app-shell/workspace-switcher';
 import { getProfile, listWorkspaces, todayIn } from '@/lib/workspaces/queries';
 import { ja } from '@/messages/ja';
 import { NewWorkspaceForm } from './workspace-form';
@@ -25,7 +26,13 @@ export default async function NewWorkspacePage() {
         <div className="mt-6 rounded-lg border border-stone-200 bg-white p-6 shadow-sm">
           <NewWorkspaceForm defaultStartedOn={todayIn(profile.timezone)} />
         </div>
-        {workspaces.length > 0 && (
+        {/* 全部封存時，「/」會再導回這裡，所以改成直接列出封存的 workspace 讓使用者查看。 */}
+        {allArchived && (
+          <div className="mt-6 rounded-lg border border-stone-200 bg-white py-2 shadow-sm">
+            <WorkspaceLinks title={ja.workspace.archivedGroup} items={workspaces} />
+          </div>
+        )}
+        {active.length > 0 && (
           <p className="mt-4 text-sm">
             <Link href="/" className="underline">
               {ja.common.back}

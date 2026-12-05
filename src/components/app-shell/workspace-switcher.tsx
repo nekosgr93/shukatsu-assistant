@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Dropdown } from '@/components/dropdown';
 import type { WorkspaceSummary } from '@/lib/workspaces/landing';
 import { ja } from '@/messages/ja';
 
@@ -14,34 +15,35 @@ export function WorkspaceSwitcher({
   const archived = workspaces.filter((w) => w.archivedAt);
 
   return (
-    <details className="relative">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md border border-stone-200 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50">
-        <span className="truncate">{current.name}</span>
-        <span aria-hidden>▾</span>
-      </summary>
-      <div className="absolute left-0 z-20 mt-1 w-64 rounded-md border border-stone-200 bg-white py-1 shadow-lg">
-        <Group title={ja.workspace.activeGroup} items={active} currentId={current.id} />
-        {archived.length > 0 && (
-          <Group title={ja.workspace.archivedGroup} items={archived} currentId={current.id} />
-        )}
-        <div className="border-t border-stone-100 pt-1">
-          <Link href="/workspaces/new" className="block px-4 py-2 text-sm text-stone-600 hover:bg-stone-100">
-            {ja.workspace.newWorkspace}
-          </Link>
-        </div>
+    <Dropdown
+      summary={
+        <>
+          <span className="truncate">{current.name}</span>
+          <span aria-hidden>▾</span>
+        </>
+      }
+      summaryClassName="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md border border-stone-200 bg-white px-3 py-2 text-sm font-medium hover:bg-stone-50"
+      panelClassName="absolute left-0 z-20 mt-1 w-64 rounded-md border border-stone-200 bg-white py-1 shadow-lg"
+    >
+      <WorkspaceLinks title={ja.workspace.activeGroup} items={active} currentId={current.id} />
+      <WorkspaceLinks title={ja.workspace.archivedGroup} items={archived} currentId={current.id} />
+      <div className="border-t border-stone-100 pt-1">
+        <Link href="/workspaces/new" className="block px-4 py-2 text-sm text-stone-600 hover:bg-stone-100">
+          {ja.workspace.newWorkspace}
+        </Link>
       </div>
-    </details>
+    </Dropdown>
   );
 }
 
-function Group({
+export function WorkspaceLinks({
   title,
   items,
   currentId,
 }: {
   title: string;
   items: WorkspaceSummary[];
-  currentId: string;
+  currentId?: string;
 }) {
   if (items.length === 0) return null;
   return (
