@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { firstIssue, type ActionResult } from '@/lib/action-result';
+import { firstIssue, pickValues, type ActionResult } from '@/lib/action-result';
 import { requireUser } from '@/lib/auth/require-user';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { ja } from '@/messages/ja';
@@ -13,9 +13,10 @@ export async function updateProfile(
   formData: FormData,
 ): Promise<ActionResult> {
   const { supabase, user } = await requireUser();
+  const values = pickValues(formData, ['displayName', 'notifyEmail', 'timezone', 'digestTime']);
 
   const parsed = profileSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error), values };
 
   const { error } = await supabase
     .from('profiles')
@@ -28,7 +29,16 @@ export async function updateProfile(
     })
     .eq('user_id', user.id);
 
-  if (error) return { ok: false, error: ja.common.unexpectedError };
+  if (error) {
+    // DB 也會檢查時區與寄送時間（見 migration 20261206000001），被擋下時回傳對應訊息。
+    if (error.message.includes('invalid timezone')) {
+      return { ok: false, error: ja.profile.invalidTimezone, values };
+    }
+    if (error.message.includes('profiles_digest_time_check')) {
+      return { ok: false, error: ja.profile.invalidDigestTime, values };
+    }
+    return { ok: false, error: ja.common.unexpectedError, values };
+  }
   revalidatePath('/', 'layout');
   return { ok: true, message: ja.common.saved };
 }
