@@ -1,13 +1,27 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useActionState } from 'react';
 import { Button, Field, Input, Notice } from '@/components/ui';
-import { resendVerification, signIn, signInWithGoogle } from '@/lib/auth/actions';
+import type { ActionResult } from '@/lib/action-result';
+import { resendVerification, signIn, signInWithGoogle } from '@/lib/auth/client-auth';
 import { ja } from '@/messages/ja';
 
 export function LoginForm() {
-  const [state, formAction, pending] = useActionState(signIn, null);
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(
+    async (prev: ActionResult | null, formData: FormData) => {
+      const result = await signIn(prev, formData);
+      if (result.ok) {
+        // session 已寫進 cookie；refresh 讓伺服器元件用新的登入狀態重新渲染。
+        router.replace('/');
+        router.refresh();
+      }
+      return result;
+    },
+    null,
+  );
   const [resendState, resendAction, resending] = useActionState(resendVerification, null);
   const [googleState, googleAction, googlePending] = useActionState(signInWithGoogle, null);
 

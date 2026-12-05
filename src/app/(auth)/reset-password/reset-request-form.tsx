@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button, Field, Input, Notice } from '@/components/ui';
-import { requestPasswordReset } from '@/lib/auth/actions';
+import { requestPasswordReset } from '@/lib/auth/client-auth';
 import { ja } from '@/messages/ja';
 
 export function ResetRequestForm() {

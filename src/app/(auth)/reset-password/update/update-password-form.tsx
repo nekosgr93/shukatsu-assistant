@@ -1,12 +1,25 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useActionState } from 'react';
 import { Button, Field, Input, Notice } from '@/components/ui';
-import { updatePassword } from '@/lib/auth/actions';
+import type { ActionResult } from '@/lib/action-result';
+import { updatePassword } from '@/lib/auth/client-auth';
 import { ja } from '@/messages/ja';
 
 export function UpdatePasswordForm() {
-  const [state, formAction, pending] = useActionState(updatePassword, null);
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(
+    async (prev: ActionResult | null, formData: FormData) => {
+      const result = await updatePassword(prev, formData);
+      if (result.ok) {
+        router.replace('/');
+        router.refresh();
+      }
+      return result;
+    },
+    null,
+  );
 
   return (
     <form action={formAction} className="space-y-4">

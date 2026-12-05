@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { Button, Field, Input, Notice } from '@/components/ui';
-import { signInWithGoogle, signUp } from '@/lib/auth/actions';
+import { signInWithGoogle, signUp } from '@/lib/auth/client-auth';
 import { ja } from '@/messages/ja';
 
 export function SignupForm() {
