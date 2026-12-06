@@ -54,7 +54,7 @@
 | 全部 workspace 都封存時 | 導到 `/workspaces/new` | 同上，且頁面列出封存的 workspace 可以點進去查看 | 否則封存的 workspace 再也打不開（592a5a8） |
 | 額外加的 | — | 日文 404 頁（`src/app/not-found.tsx`）；profiles 的時區與寄送時間 DB 檢查（`20261206000001_profile_checks.sql`）；`next.config.ts` 拿掉 `cacheComponents` | 0a846e8、c238909、592a5a8 |
 
-**還沒完成**：Google 登入（Task 4 Step 3）；所有瀏覽器操作的確認。
+**還沒完成**：Google 登入（Task 4 Step 3）——使用者決定順位排到最後（2026-12-06）。瀏覽器操作已由使用者確認（2026-12-06）。
 
 ---
 
@@ -163,7 +163,7 @@ pnpm exec supabase status -o env
 `ja.ts` 先只有 `export const ja = { appName: '転職管理' } as const`。
 `.github/dependabot.yml`：`package-ecosystem: npm`，`directory: /`，`schedule.interval: weekly`，加一個 `groups.next-react`，patterns `next`、`react`、`react-dom`。
 
-- [ ] **Step 5: 確認能啟動**
+- [x] **Step 5: 確認能啟動**
 
 Run: `pnpm dev`
 Expected: `http://localhost:3000` 能打開；`http://127.0.0.1:54323`（Supabase Studio）能打開。
@@ -263,7 +263,7 @@ git commit -m "feat(db): profiles, workspaces, status_options with RLS and archi
 - `auth/callback/route.ts`（GET）：讀 `code`，`exchangeCodeForSession(code)`，成功 redirect `/`，失敗 `/auth/error`。
 - `session.ts` 照 `@supabase/ssr` 官方的 cookie 更新寫法；proxy 只負責更新 session 與未登入導向，不做權限判斷。
 
-- [ ] **Step 2: 確認**
+- [x] **Step 2: 確認**
 
 Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤。在瀏覽器打開 `/auth/confirm?token_hash=nope&type=email` 會到錯誤頁；沒登入打開 `/settings` 會被導到 `/login`。
@@ -302,7 +302,7 @@ git commit -m "feat(auth): supabase clients, session proxy, confirm/callback rou
 - 登入成功後 `router.replace('/')` ＋ `router.refresh()`（由 Task 5 的 landing 決定去哪）。
 - 登入頁有「Googleでログイン」按鈕，`NEXT_PUBLIC_GOOGLE_AUTH_ENABLED === 'true'` 才顯示。
 
-- [ ] **Step 2: 確認**
+- [x] **Step 2: 確認**
 
 Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤。在瀏覽器走一遍：註冊 → 到 Mailpit（`http://127.0.0.1:54324`）點驗證信 → 登入 → 登出；忘記密碼 → 點重設信 → 設新密碼 → 用新密碼登入；一般登入狀態下改密碼會被拒絕。
@@ -349,7 +349,7 @@ git commit -m "feat(auth): signup with verification, login, logout, password res
 - 下拉選單分兩組：未封存的在上面，封存的在 `ja.workspace.archivedGroup` 底下；最下面有「＋ 新しいワークスペース」連到 `/workspaces/new`。
 - 首頁、應募列表頁與行事曆頁本計畫只顯示空白狀態文字（`ja.placeholder.comingSoon`）。
 
-- [ ] **Step 2: 確認**
+- [x] **Step 2: 確認**
 
 Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤。新帳號登入會到 `/workspaces/new`；建立後進到 `/workspaces/{id}`；打開 `/workspaces/abc` 和 `/workspaces/00000000-0000-0000-0000-000000000000` 都是 404。
@@ -385,7 +385,7 @@ git commit -m "feat(workspace): create, landing redirect, app shell and switcher
 - `deleteWorkspace` 在 server 端再比對一次 `confirmation === ws.name`，成功後 redirect `/`。
 - 封存中的 workspace：設定表單 disabled，只顯示「取消封存」和「刪除」。封存的 workspace 也可以直接刪除。
 
-- [ ] **Step 2: 確認**
+- [x] **Step 2: 確認**
 
 Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤。在瀏覽器確認：改名後下拉選單更新；封存後表單 disabled、出現在封存群組；取消封存後可再編輯；刪除要輸入完全相同的名稱。
@@ -422,7 +422,7 @@ git commit -m "feat(workspace): settings page with edit, archive, unarchive, del
 - 右上個人選單顯示 `display_name`。
 - `deleteAccount`：`requireUser()` → 比對確認文字 → `createAdminClient().auth.admin.deleteUser(user.id)`（DB 的 cascade 刪除其餘資料）→ `signOut()` → redirect `/login`。
 
-- [ ] **Step 2: 確認**
+- [x] **Step 2: 確認**
 
 Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤。在瀏覽器確認：新帳號預設值為登入 Email、`Asia/Tokyo`、彙整信開啟、`20:00`；修改後重新整理仍保留；刪除帳號後回到 `/login`，用原帳密無法登入，Studio 裡該使用者的 profiles、workspaces、status_options 都已消失。

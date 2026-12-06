@@ -263,6 +263,9 @@ export function LinkCell({
       ref={anchorRef}
       className={`group flex min-h-6 items-start gap-1 ${readOnly ? '' : 'cursor-text'}`}
       onClick={(e) => {
+        // React 的事件會穿過 portal 冒泡上來：小視窗裡的點擊不在這個 div 的 DOM 內，要忽略，
+        // 否則點輸入框會重新開始編輯、把草稿重設回原值。
+        if (!e.currentTarget.contains(e.target as Node)) return;
         if ((e.target as HTMLElement).closest('a, button')) return;
         startEdit();
       }}
