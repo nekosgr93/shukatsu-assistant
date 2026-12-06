@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## 測試
+
+- `pnpm test`：全部（unit、db、component）。db 測試需要本機 Supabase（`supabase start`）。
+- `pnpm test:unit`：只跑 unit 和 component，不需要 Supabase。
+- db 測試直接呼叫 server action，只會連本機（連線字串不是 localhost 就中止），測試使用者是 `*@test.invalid`，跑完會刪除，不會動到手動測試的資料。
+- 寫法與範圍見 `docs/superpowers/specs/2026-12-06-testing-design.md`。
