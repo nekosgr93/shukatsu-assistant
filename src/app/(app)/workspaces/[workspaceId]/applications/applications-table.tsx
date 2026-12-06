@@ -14,7 +14,7 @@ import type { ApplicationPatch } from '@/lib/applications/schemas';
 import { appliedOnAccessor, features } from '@/lib/applications/table-features';
 import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
-import { BadgeSelect, EditableText, isSafeUrl, type BadgeChoice } from './cells';
+import { BadgeSelect, EditableText, isSafeUrl, LinkCell, type BadgeChoice } from './cells';
 
 const col = ja.applications.columns;
 
@@ -112,25 +112,12 @@ function buildColumns(ctx: TableContext) {
       size: DEFAULT_WIDTHS.jobTitle,
       cell: (info) => {
         const row = info.row.original;
-        const display =
-          row.jobTitle && isSafeUrl(row.jobUrl) ? (
-            <a
-              href={row.jobUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-stone-400 underline-offset-2 hover:decoration-stone-800"
-            >
-              {row.jobTitle}
-            </a>
-          ) : undefined;
         return (
-          <EditableText
-            label={col.jobTitle}
-            value={row.jobTitle}
-            display={display}
+          <LinkCell
+            title={row.jobTitle}
+            url={row.jobUrl}
             readOnly={ctx.readOnly}
-            maxLength={TEXT_LIMITS.jobTitle}
-            onCommit={(v) => ctx.onPatch(row.id, { jobTitle: v })}
+            onSave={(patch) => ctx.onPatch(row.id, patch)}
           />
         );
       },

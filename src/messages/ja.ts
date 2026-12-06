@@ -168,6 +168,11 @@ export const ja = {
     saveView: 'Save',
     resetView: 'Reset',
     viewSaved: '表示設定を保存しました。',
+    link: {
+      edit: '職種と求人 URL を編集',
+      title: '表示名（職種）',
+      url: '求人 URL',
+    },
     detail: {
       open: (company: string) => `${company}の詳細`,
       title: (company: string) => `${company}の詳細`,

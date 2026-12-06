@@ -8,7 +8,7 @@ import { formatDate, formatDateTime, formatDay } from '@/lib/applications/format
 import type { ApplicationRow, StatusChange } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
 import type { TableContext } from './applications-table';
-import { BadgeSelect, EditableText, isSafeUrl, type BadgeChoice } from './cells';
+import { BadgeSelect, EditableText, isSafeUrl, LinkCell, type BadgeChoice } from './cells';
 
 const col = ja.applications.columns;
 const t = ja.applications.detail;
@@ -100,7 +100,9 @@ export function DetailPanel({
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-4">
           <dl className="divide-y divide-stone-100">
             <Row label={col.company}>{text('company')}</Row>
-            <Row label={col.jobTitle}>{text('jobTitle')}</Row>
+            <Row label={col.jobTitle}>
+              <LinkCell title={row.jobTitle} url={row.jobUrl} readOnly={readOnly} onSave={(patch) => ctx.onPatch(row.id, patch)} />
+            </Row>
             <Row label={col.status}>
               <BadgeSelect
                 label={col.status}
