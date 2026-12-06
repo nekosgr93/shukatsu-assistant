@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <Link href="/" className="text-sm font-semibold">
           {ja.appName}
         </Link>
-        <UserMenu displayName={profile.display_name} />
+        <UserMenu displayName={profile.displayName} />
       </header>
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </div>

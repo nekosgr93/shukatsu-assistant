@@ -7,7 +7,9 @@
   "project_id": "shukatsu-assistant",
 
   "api": {
-    "enabled": true,
+    // Data API（PostgREST）關閉：資料一律由 server 直連 Postgres（src/lib/db）。
+    // 正式環境也要在 dashboard 關閉。Auth（/auth/v1）不受影響。
+    "enabled": false,
     // Port to use for the API URL.
     "port": 54321,
     // Schemas to expose in your API. Tables, views and stored procedures in this schema will get API

@@ -15,7 +15,7 @@ export default async function WorkspaceLayout({ children, params }: LayoutProps<
         switcher={<WorkspaceSwitcher key={workspace.id} current={workspace} workspaces={workspaces} />}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        {workspace.archived_at && (
+        {workspace.archivedAt && (
           <p role="status" className="border-b border-amber-200 bg-amber-50 px-6 py-2 text-sm text-amber-900">
             {ja.workspace.archivedBanner}
           </p>

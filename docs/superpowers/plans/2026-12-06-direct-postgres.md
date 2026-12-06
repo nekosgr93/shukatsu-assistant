@@ -136,20 +136,20 @@ git commit -m "feat(db): direct Postgres connection with app_server role and wit
   - `type Workspace`：改成 Drizzle 的 `typeof workspaces.$inferSelect`（欄位變成 camelCase：`ownerId`、`startedOn`、`archivedAt`、`createdAt`）。所有用到 `workspace.archived_at`、`started_on` 的頁面跟著改。
   - `getProfile()` 回傳 Drizzle 的 profile（`displayName`、`notifyEmail`、`timezone`、`digestEnabled`、`digestTime`）。
   - `listWorkspaces()`、`getOwnedWorkspace(id)`、`todayIn(tz)` 的簽名不變（仍用 React `cache`）。
-  - `requireUser()` 改成回傳 `{ user }`；需要 supabase client 的地方（`signOut`、`deleteAccount` 登出）自己 `createClient()`。
+  - `requireUser()` 改成回傳 `{ user }`，並用 React `cache` 包起來（同一個請求只向 Auth 驗證一次）；需要 supabase client 的地方（`signOut`、`deleteAccount` 登出）自己 `createClient()`。
 
-- [ ] **Step 1: `queries.ts` 改用 `withUser`**
+- [x] **Step 1: `queries.ts` 改用 `withUser`**
 
 `getOwnedWorkspace` 維持「不是 uuid、不存在、不是自己的 → `notFound()`」；RLS 已經限制只看得到自己的，查詢仍保留 `owner_id = user.id` 條件（雙重保險）。
 
-- [ ] **Step 2: `actions.ts`、`profile/actions.ts` 改用 `withUser`**
+- [x] **Step 2: `actions.ts`、`profile/actions.ts` 改用 `withUser`**
 
 - `createWorkspace`：同一個 `withUser` 交易裡 insert workspace（`owner_id = user.id`）→ insert `DEFAULT_STATUS_OPTIONS` → redirect。`redirect()` 要在交易外呼叫（它會丟例外，放在交易裡會被當成失敗而 rollback）。
 - `updateWorkspace`／`archiveWorkspace`／`unarchiveWorkspace`／`deleteWorkspace`：邏輯不變，換成 Drizzle 查詢。trigger 擋下時（`pgErrorOf(e)?.message` 含 `workspace is archived`）回傳 `ja.workspace.archivedReadOnly`。
 - `updateProfile`：錯誤對照改用 `pgErrorOf`：message 含 `invalid timezone` → `invalidTimezone`；`constraint === 'profiles_digest_time_check'` → `invalidDigestTime`。
 - `deleteAccount` 維持用 `createAdminClient().auth.admin.deleteUser`。
 
-- [ ] **Step 3: 刪除 `create_workspace`、型別檔，關閉 Data API**
+- [x] **Step 3: 刪除 `create_workspace`、型別檔，關閉 Data API**
 
 `20261207000002_drop_create_workspace.sql`：`drop function public.create_workspace(text, date, text);`
 `supabase/config.jsonc`：`api.enabled: false`，加註解「資料一律由 server 直連 Postgres；Data API 關閉，正式環境也要在 dashboard 關閉」。
@@ -158,12 +158,14 @@ git commit -m "feat(db): direct Postgres connection with app_server role and wit
 Run: `pnpm exec supabase stop && pnpm exec supabase start && pnpm exec supabase db reset && pnpm db:check`
 Expected: 沒有錯誤；`curl http://127.0.0.1:54321/rest/v1/workspaces` 不再回應資料（404 或連線錯誤）；`/auth/v1/health` 仍正常。
 
-- [ ] **Step 4: 確認型別、lint、build**
+結果：`/rest/v1/workspaces` 回 503；`/auth/v1/health` 回 200。
+
+- [x] **Step 4: 確認型別、lint、build**
 
 Run: `pnpm build && pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤；`grep -rn "supabase\.\(from\|rpc\)\|\.from('" src` 沒有結果。
 
-- [ ] **Step 5: 重新驗證之前確認過的行為**
+- [x] **Step 5: 重新驗證之前確認過的行為**
 
 用 scratchpad 腳本（Auth admin API 建兩個測試帳號、透過 dev server 或直接用 `DATABASE_URL`＋設定 claims）：
 - 新帳號建立 workspace 後有 12 個預設選項，sort_order 10–120。
@@ -173,7 +175,9 @@ Expected: 沒有錯誤；`grep -rn "supabase\.\(from\|rpc\)\|\.from('" src` 沒�
 - `updateProfile` 送 `Mars/Base` → `invalidTimezone`；`20:03` → zod 先擋；直接在交易裡寫 `20:03` → constraint 擋下且 `pgErrorOf` 拿得到 `profiles_digest_time_check`。
 - 刪除帳號後，profiles、workspaces、status_options 都沒有該使用者的資料。
 
-- [ ] **Step 6: 更新文件並 Commit**
+結果：以上 16 項全部通過。腳本透過 dev server 用沒有 JS 的表單送出方式呼叫真正的 server action（建立、改名、封存、個人設定、刪除帳號），DB 層的檢查以 `app_server`＋claims 直接操作。另外確認 `/workspaces/abc`、不存在的 uuid（含 `/applications`）都是日文 404，未登入打開 `/settings` 會導向 `/login`。
+
+- [x] **Step 6: 更新文件並 Commit**
 
 部署清單（記在本計畫最下方）：正式環境設定 `app_server` 密碼、`DATABASE_URL` 用連線池 transaction 模式（使用者名稱格式 `app_server.<project-ref>`，部署時確認連線池支援自訂角色）、dashboard 關閉 Data API。
 

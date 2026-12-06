@@ -9,11 +9,11 @@ export function WorkspaceInfoForm({
   workspace,
   action,
 }: {
-  workspace: { name: string; started_on: string; note: string; archived_at: string | null };
+  workspace: { name: string; startedOn: string; note: string; archivedAt: string | null };
   action: (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
-  const readOnly = Boolean(workspace.archived_at);
+  const readOnly = Boolean(workspace.archivedAt);
   // 失敗時顯示剛才送出的值；成功時顯示伺服器重新讀取的儲存值。
   const values = submittedValues(state);
 
@@ -27,7 +27,7 @@ export function WorkspaceInfoForm({
           <Input
             name="startedOn"
             type="date"
-            defaultValue={values?.startedOn ?? workspace.started_on}
+            defaultValue={values?.startedOn ?? workspace.startedOn}
             required
           />
         </Field>

@@ -8,7 +8,6 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "db:types": "supabase gen types typescript > src/lib/supabase/database.types.ts",
     "db:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-db-schema.mjs"
   },
   "dependencies": {

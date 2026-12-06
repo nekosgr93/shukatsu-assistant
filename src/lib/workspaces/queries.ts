@@ -1,59 +1,53 @@
 import 'server-only';
+import { and, desc, eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { requireUser } from '@/lib/auth/require-user';
-import type { Database } from '@/lib/supabase/database.types';
+import { withUser } from '@/lib/db';
+import { profiles, workspaces } from '@/lib/db/schema';
 import type { WorkspaceSummary } from './landing';
 import { UUID_PATTERN } from './schemas';
 
-export type Workspace = Database['public']['Tables']['workspaces']['Row'];
+export type Workspace = typeof workspaces.$inferSelect;
+export type Profile = typeof profiles.$inferSelect;
 
-export const listWorkspaces = cache(async (): Promise<WorkspaceSummary[]> => {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from('workspaces')
-    .select('id, name, archived_at, created_at')
-    .eq('owner_id', user.id)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
-  return data.map((w) => ({
-    id: w.id,
-    name: w.name,
-    archivedAt: w.archived_at,
-    createdAt: w.created_at,
-  }));
-});
+export const listWorkspaces = cache(async (): Promise<WorkspaceSummary[]> =>
+  withUser((tx, user) =>
+    tx
+      .select({
+        id: workspaces.id,
+        name: workspaces.name,
+        archivedAt: workspaces.archivedAt,
+        createdAt: workspaces.createdAt,
+      })
+      .from(workspaces)
+      .where(eq(workspaces.ownerId, user.id))
+      .orderBy(desc(workspaces.createdAt)),
+  ),
+);
 
 /**
  * 取得自己擁有的 workspace。id 格式不對、不存在、或不是自己的，一律 404，
- * 不透露該 workspace 是否存在。
+ * 不透露該 workspace 是否存在。RLS 也只回傳自己的，owner 條件是雙重保險。
  */
 export const getOwnedWorkspace = cache(async (id: string): Promise<Workspace> => {
   if (!UUID_PATTERN.test(id)) notFound();
 
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from('workspaces')
-    .select('*')
-    .eq('id', id)
-    .eq('owner_id', user.id)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!data) notFound();
-  return data;
+  const [ws] = await withUser((tx, user) =>
+    tx
+      .select()
+      .from(workspaces)
+      .where(and(eq(workspaces.id, id), eq(workspaces.ownerId, user.id))),
+  );
+  if (!ws) notFound();
+  return ws;
 });
 
-export const getProfile = cache(async () => {
-  const { supabase, user } = await requireUser();
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('user_id', user.id)
-    .single();
-  if (error) throw error;
-  return data;
+export const getProfile = cache(async (): Promise<Profile> => {
+  const [profile] = await withUser((tx, user) =>
+    tx.select().from(profiles).where(eq(profiles.userId, user.id)),
+  );
+  if (!profile) throw new Error('profile not found');
+  return profile;
 });
 
 /** 指定時區的今天（YYYY-MM-DD）。 */

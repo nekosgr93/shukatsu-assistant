@@ -6,6 +6,6 @@ import { ja } from '@/messages/ja';
  * `const blocked = ensureWritable(ws); if (blocked) return blocked;`
  * DB 端（RLS＋trigger）是第二道防線。
  */
-export function ensureWritable(ws: { archived_at: string | null }): ActionResult | null {
-  return ws.archived_at ? { ok: false, error: ja.workspace.archivedReadOnly } : null;
+export function ensureWritable(ws: { archivedAt: string | null }): ActionResult | null {
+  return ws.archivedAt ? { ok: false, error: ja.workspace.archivedReadOnly } : null;
 }

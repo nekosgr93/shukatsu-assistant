@@ -11,29 +11,29 @@ export function ProfileForm({
   timezones,
 }: {
   profile: {
-    display_name: string;
-    notify_email: string;
+    displayName: string;
+    notifyEmail: string;
     timezone: string;
-    digest_enabled: boolean;
-    digest_time: string;
+    digestEnabled: boolean;
+    digestTime: string;
   };
   timezones: string[];
 }) {
   const [state, formAction, pending] = useActionState(updateProfile, null);
-  const [digestEnabled, setDigestEnabled] = useState(profile.digest_enabled);
+  const [digestEnabled, setDigestEnabled] = useState(profile.digestEnabled);
   // 失敗時顯示剛才送出的值；成功時顯示伺服器重新讀取的儲存值。
   const values = submittedValues(state);
 
   return (
     <form action={formAction} className="space-y-4">
       <Field label={ja.profile.displayName}>
-        <Input name="displayName" defaultValue={values?.displayName ?? profile.display_name} maxLength={50} />
+        <Input name="displayName" defaultValue={values?.displayName ?? profile.displayName} maxLength={50} />
       </Field>
       <Field label={ja.profile.notifyEmail}>
         <Input
           name="notifyEmail"
           type="email"
-          defaultValue={values?.notifyEmail ?? profile.notify_email}
+          defaultValue={values?.notifyEmail ?? profile.notifyEmail}
           required
         />
       </Field>
@@ -64,7 +64,7 @@ export function ProfileForm({
             name="digestTime"
             type="time"
             step={300}
-            defaultValue={values?.digestTime ?? profile.digest_time.slice(0, 5)}
+            defaultValue={values?.digestTime ?? profile.digestTime.slice(0, 5)}
             className="w-32"
             required
           />

@@ -13,7 +13,7 @@ import { ArchiveToggle, WorkspaceInfoForm } from './workspace-settings-forms';
 export default async function WorkspaceSettingsPage({ params }: PageProps<'/workspaces/[workspaceId]/settings'>) {
   const { workspaceId } = await params;
   const ws = await getOwnedWorkspace(workspaceId);
-  const archived = Boolean(ws.archived_at);
+  const archived = Boolean(ws.archivedAt);
 
   return (
     <div className="max-w-2xl space-y-6">
