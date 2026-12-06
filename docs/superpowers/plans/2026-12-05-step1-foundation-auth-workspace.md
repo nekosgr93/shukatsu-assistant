@@ -54,7 +54,7 @@
 | 全部 workspace 都封存時 | 導到 `/workspaces/new` | 同上，且頁面列出封存的 workspace 可以點進去查看 | 否則封存的 workspace 再也打不開（592a5a8） |
 | 額外加的 | — | 日文 404 頁（`src/app/not-found.tsx`）；profiles 的時區與寄送時間 DB 檢查（`20261206000001_profile_checks.sql`）；`next.config.ts` 拿掉 `cacheComponents` | 0a846e8、c238909、592a5a8 |
 
-**還沒完成**：Google 登入（Task 4 Step 3）。瀏覽器操作已由使用者確認（2026-12-06）。
+**還沒完成**：Google 登入（Task 4 Step 3）——使用者決定順位排到最後（2026-12-06）。瀏覽器操作已由使用者確認（2026-12-06）。
 
 ---
 
