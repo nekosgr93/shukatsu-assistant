@@ -15,7 +15,6 @@ export type ApplicationRow = {
   location: string;
   salary: string;
   channel: string;
-  sourceType: 'manual' | 'url' | 'pdf' | 'csv';
   postingText: string;
   createdAt: string;
   updatedAt: string;

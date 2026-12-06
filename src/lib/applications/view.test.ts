@@ -18,7 +18,6 @@ function row(over: Partial<ApplicationRow>): ApplicationRow {
     location: '',
     salary: '',
     channel: '',
-    sourceType: 'manual',
     postingText: '',
     createdAt: '2026-12-01 00:00:00+00',
     updatedAt: '2026-12-01 00:00:00+00',

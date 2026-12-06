@@ -21,7 +21,6 @@ export const applicationRowColumns = {
   location: applications.location,
   salary: applications.salary,
   channel: applications.channel,
-  sourceType: applications.sourceType,
   postingText: applications.postingText,
   createdAt: applications.createdAt,
   updatedAt: applications.updatedAt,
