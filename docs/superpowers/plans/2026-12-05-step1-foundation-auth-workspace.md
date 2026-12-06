@@ -90,15 +90,15 @@ src/components/confirm-delete-form.tsx       # 輸入確認文字才能按刪除
 - Modify: `supabase/config.toml`
 
 **Interfaces:**
-- Produces: `npm run dev`；`ja` 物件（`import { ja } from '@/messages/ja'`），之後各 task 往裡面加文字。
+- Produces: `pnpm dev`；`ja` 物件（`import { ja } from '@/messages/ja'`），之後各 task 往裡面加文字。
 
 - [ ] **Step 1: 初始化 git 與 Next.js**
 
 ```bash
 git init
-npx create-next-app@latest . --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm
-npm i @supabase/ssr @supabase/supabase-js zod
-npm i -D supabase
+pnpm create next-app@latest . --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-pnpm
+pnpm add @supabase/ssr @supabase/supabase-js zod
+pnpm add -D supabase
 ```
 
 若目錄不是空的導致 create-next-app 拒絕，先把 `project.md`、`phase_1.md`、`docs/` 暫時移出，完成後移回。
@@ -106,7 +106,7 @@ npm i -D supabase
 - [ ] **Step 2: 初始化本機 Supabase 並修改 `supabase/config.toml`**
 
 ```bash
-npx supabase init
+pnpm exec supabase init
 ```
 
 在 `config.toml` 設定：
@@ -119,8 +119,8 @@ npx supabase init
 - [ ] **Step 3: 啟動本機 Supabase 並建立 `.env.local`**
 
 ```bash
-npx supabase start
-npx supabase status -o env
+pnpm exec supabase start
+pnpm exec supabase status -o env
 ```
 
 把輸出的 API URL、anon key、service role key 寫進 `.env.local`：`NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY`。`.env.example` 列出相同的鍵（值留空）加上兩個 Google 變數。確認 `.env.local` 在 `.gitignore` 裡。
@@ -132,7 +132,7 @@ npx supabase status -o env
 
 - [ ] **Step 5: 確認能啟動**
 
-Run: `npm run dev`
+Run: `pnpm dev`
 Expected: `http://localhost:3000` 能打開；`http://127.0.0.1:54323`（Supabase Studio）能打開。
 
 - [ ] **Step 6: Commit**
@@ -188,8 +188,8 @@ color 存 Tailwind 色名，之後列表標籤用。
 - [ ] **Step 2: 套用 migration 並產生型別**
 
 ```bash
-npx supabase db reset
-npx supabase gen types typescript --local > src/lib/supabase/database.types.ts
+pnpm exec supabase db reset
+pnpm exec supabase gen types typescript --local > src/lib/supabase/database.types.ts
 ```
 
 Expected: `db reset` 沒有錯誤；型別檔內含 `workspaces`、`status_options`、`profiles`、`create_workspace`。
@@ -226,7 +226,7 @@ git commit -m "feat(db): profiles, workspaces, status_options with RLS and archi
 
 - [ ] **Step 2: 確認**
 
-Run: `npx tsc --noEmit && npm run lint`
+Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤。在瀏覽器打開 `/auth/confirm?token_hash=nope&type=email` 會到錯誤頁；沒登入打開 `/settings` 會被導到 `/login`。
 
 - [ ] **Step 3: Commit**
@@ -260,12 +260,12 @@ git commit -m "feat(auth): supabase clients, session proxy, confirm/callback rou
 
 - [ ] **Step 2: 確認**
 
-Run: `npx tsc --noEmit && npm run lint`
+Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤。在瀏覽器走一遍：註冊 → 到 Mailpit（`http://127.0.0.1:54324`）點驗證信 → 登入 → 登出；忘記密碼 → 點重設信 → 設新密碼 → 用新密碼登入。
 
 - [ ] **Step 3: Google 登入（需要 OAuth client）**
 
-在 Google Cloud Console 建立 OAuth client（redirect URI：`http://127.0.0.1:54321/auth/v1/callback`），把 ID／secret 填進 `.env.local` 後 `npx supabase stop && npx supabase start`。按「Googleでログイン」→ 能登入，`profiles.display_name` 為 Google 帳號名稱。若還沒有 OAuth client，記錄為未完成項目，不阻擋後續 task。
+在 Google Cloud Console 建立 OAuth client（redirect URI：`http://127.0.0.1:54321/auth/v1/callback`），把 ID／secret 填進 `.env.local` 後 `pnpm exec supabase stop && pnpm exec supabase start`。按「Googleでログイン」→ 能登入，`profiles.display_name` 為 Google 帳號名稱。若還沒有 OAuth client，記錄為未完成項目，不阻擋後續 task。
 
 - [ ] **Step 4: Commit**
 
@@ -302,7 +302,7 @@ git commit -m "feat(auth): signup with verification, login, logout, password res
 
 - [ ] **Step 2: 確認**
 
-Run: `npx tsc --noEmit && npm run lint`
+Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤。新帳號登入會到 `/workspaces/new`；建立後進到 `/workspaces/{id}`；打開 `/workspaces/abc` 和 `/workspaces/00000000-0000-0000-0000-000000000000` 都是 404。
 
 - [ ] **Step 3: Commit**
@@ -335,7 +335,7 @@ git commit -m "feat(workspace): create, landing redirect, app shell and switcher
 
 - [ ] **Step 2: 確認**
 
-Run: `npx tsc --noEmit && npm run lint`
+Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤。在瀏覽器確認：改名後下拉選單更新；封存後表單 disabled、出現在封存群組；取消封存後可再編輯；刪除要輸入完全相同的名稱。
 
 - [ ] **Step 3: Commit**
@@ -368,7 +368,7 @@ git commit -m "feat(workspace): settings page with edit, archive, unarchive, del
 
 - [ ] **Step 2: 確認**
 
-Run: `npx tsc --noEmit && npm run lint`
+Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤。在瀏覽器確認：新帳號預設值為登入 Email、`Asia/Tokyo`、彙整信開啟、`20:00`；修改後重新整理仍保留；刪除帳號後回到 `/login`，用原帳密無法登入，Studio 裡該使用者的 profiles、workspaces、status_options 都已消失。
 
 - [ ] **Step 3: Commit**

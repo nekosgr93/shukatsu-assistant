@@ -1,6 +1,6 @@
 version: 2
 updates:
-  - package-ecosystem: npm
+  - package-ecosystem: npm # Dependabot 的 npm 生態系也處理 pnpm（依 pnpm-lock.yaml）
     directory: /
     schedule:
       interval: weekly
