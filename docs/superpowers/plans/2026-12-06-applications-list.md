@@ -60,12 +60,12 @@ src/components/badge.tsx            # 帶圓點的彩色膠囊標籤
 
 **Files:**
 - Create: `supabase/migrations/20261208000001_applications.sql`
-- Modify: `src/lib/db/schema/*`（`pnpm db:pull` 重新產生）
+- Modify: `src/lib/db/schema.ts`（手動加欄位，`pnpm db:check` 比對）
 
 **Interfaces:**
 - Produces（Drizzle 名稱）：`applications`、`statusChanges`、`savedViews`
 
-- [ ] **Step 1: 寫 migration**
+- [x] **Step 1: 寫 migration**
 
 - `status_options` 加 `unique (workspace_id, id)`（給複合外鍵用）。
 - `applications`：
@@ -95,12 +95,12 @@ src/components/badge.tsx            # 帶圓點的彩色膠囊標籤
   - `status_changes`：select／insert 條件為 `exists (select 1 from applications a where a.id = application_id and is_workspace_owner(a.workspace_id))`（insert 用 writable）。只 grant select、insert（紀錄不能改、不能單獨刪）。
   - `saved_views`：select 用 owner；insert／update 用 writable。grant select、insert、update。
 
-- [ ] **Step 2: 套用並產生 schema**
+- [x] **Step 2: 套用並更新 schema**
 
-Run: `pnpm exec supabase db reset && pnpm db:pull`
-Expected: 沒有錯誤；schema 內含 `applications`、`statusChanges`、`savedViews`。
+Run: `pnpm exec supabase db reset && pnpm db:check`
+Expected: 沒有錯誤；`schema.ts matches DB (6 tables)`。（第一段把 `drizzle-kit pull` 換成手寫 schema＋`db:check`。）
 
-- [ ] **Step 3: 確認 DB 層保護**（scratchpad 腳本，以兩個帳號的 claims 在交易裡操作）
+- [x] **Step 3: 確認 DB 層保護**（scratchpad 腳本，以兩個帳號的 claims 在交易裡操作）
 
 - A 的應募指定 B 的 workspace 的選項 → 外鍵錯誤。
 - 封存後 insert 應募 → RLS 擋下（0 筆或錯誤）。
@@ -108,7 +108,11 @@ Expected: 沒有錯誤；schema 內含 `applications`、`statusChanges`、`saved
 - `job_url = 'javascript:alert(1)'` → check 擋下。
 - update `status_changes` → permission denied。
 
-- [ ] **Step 4: Commit**
+結果：以上全部通過，另外確認了 `updated_at` 會更新、B 看不到 A 的應募、不能改 `workspace_id`、B 不能替 A 的應募寫紀錄、封存後 update 0 筆、封存後不能存檢視（共 14 項）。
+
+實作補充：`job_url`、`posting_text`（上限 100000 字）和各文字欄位的長度上限也用 check 寫進 DB；update 的欄位權限不含 `source_type`、`posting_text`（只在新增時寫入）。
+
+- [x] **Step 4: Commit**
 
 ```bash
 git add -A
