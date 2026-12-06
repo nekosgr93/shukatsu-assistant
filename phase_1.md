@@ -244,7 +244,7 @@ flowchart TB
 | profiles | user\_id、display\_name、notify\_email、timezone、digest\_enabled、digest\_time | 個人設定與彙整信設定 |
 | workspaces | id、owner\_id、name、started\_on、note、archived\_at | archived\_at 有值就是封存 |
 | status\_options | id、workspace\_id、label、stage、color、sort\_order | 進捗選項；stage 為 0（未応募）到 4（内定）的到達階段，或「沿用前一個」 |
-| applications | id、workspace\_id、company、job\_title、industry、priority、status\_option\_id、memo、job\_url、applied\_on、location、salary、channel、stage、source\_type、posting\_text、updated\_at | 列表的一列；stage 是目前的到達階段，給統計用 |
+| applications | id、workspace\_id、company、job\_title、industry、priority、status\_option\_id、memo、job\_url、applied\_on、location、salary、channel、stage、posting\_text、updated\_at | 列表的一列；stage 是目前的到達階段，給統計用 |
 | status\_changes | id、application\_id、from\_label、to\_label、changed\_at | 進捗變更紀錄，只在詳細側欄顯示經過。直接存選項名稱，選項之後改名或刪除，已有的紀錄仍顯示當時的名稱。寫入時機見第 4 節 |
 | interviews | id、application\_id、kind、starts\_at、ends\_at、format、location\_or\_url、note | 面試 schedule |
 | digest\_logs | id、user\_id、digest\_date、status、processed\_at | 彙整信的處理紀錄。digest\_date 是使用者時區的寄送日；(user\_id, digest\_date) 不可重複，同一位使用者同一天只處理一次。status 為處理中、已寄送、略過（隔天沒有面試）、失敗（下一次掃描重試） |
@@ -254,8 +254,6 @@ flowchart TB
 - 所有時間以 UTC 儲存。
 - applications 的 updated\_at 由 DB trigger 維護：應募本身任何欄位變更，或它的面試新增、修改、刪除時更新。
 - 刪除 workspace 或帳號時，連帶刪除所有子資料。
-
-- applications 的 source\_type 為 manual（手動新增）、url、pdf、csv 其中之一。
 
 ## 11. 權限與安全
 

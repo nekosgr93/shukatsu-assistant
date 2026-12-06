@@ -47,7 +47,6 @@ export const applications = pgTable('applications', {
   location: text('location').notNull().default(''),
   salary: text('salary').notNull().default(''),
   channel: text('channel').notNull().default(''),
-  sourceType: text('source_type', { enum: ['manual', 'url', 'pdf', 'csv'] }).notNull().default('manual'),
   postingText: text('posting_text').notNull().default(''),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),

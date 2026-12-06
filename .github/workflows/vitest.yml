@@ -1,0 +1,39 @@
+name: vitest
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  vitest:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # 安裝 pnpm（版本讀 package.json 的 packageManager）和 Node.js，快取 pnpm store，並執行 pnpm install。
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          cache: true
+
+      # db 測試需要本機 Supabase：啟動時會套用 migrations 和 seed.sql（seed 設定 app_server 的密碼）。
+      # 測試用不到的服務不啟動，縮短時間。
+      - name: Start Supabase
+        run: pnpm exec supabase start -x studio,imgproxy,realtime,storage-api,edge-runtime,logflare,vector,postgres-meta,supavisor
+
+      # 用 supabase status 的值產生測試需要的環境變數（都是本機位址，db 測試的本機檢查會通過）。
+      - name: Set test env
+        run: |
+          eval "$(pnpm exec supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            echo "DATABASE_ADMIN_URL=$DB_URL"
+            echo "DATABASE_URL=${DB_URL/postgres:postgres@/app_server:app_server_local@}"
+          } >> "$GITHUB_ENV"
+
+      - name: Run Vitest
+        run: pnpm vitest run --reporter=default --reporter=github-actions
