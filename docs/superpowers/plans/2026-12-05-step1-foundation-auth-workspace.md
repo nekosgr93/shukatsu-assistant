@@ -29,7 +29,7 @@
 
 1. **用已經註冊過的 Email 再註冊一次**：顯示和正常註冊相同的「請確認信箱」訊息，不報錯，也不透露帳號存在。→ Task 4
 2. **過期、已用過或亂填的驗證／重設連結**：顯示錯誤頁並提供重新寄送的入口，不能出現 500。→ Task 3
-3. **打開別人的或不存在的 workspace 網址**（`/w/<他人id>`、`/w/<隨機uuid>`、`/w/abc`）：一律 404。→ Task 5
+3. **打開別人的或不存在的 workspace 網址**（`/workspaces/<他人id>`、`/workspaces/<隨機uuid>`、`/workspaces/abc`）：一律 404。→ Task 5
 4. **繞過畫面直接寫入封存的 workspace**：server action 和 DB 都要拒絕。→ Task 2、Task 6
 5. **還沒點驗證信就嘗試登入**：顯示「請先完成信箱驗證」，並提供重新寄送驗證信。→ Task 4
 
@@ -68,12 +68,13 @@ src/app/(auth)/reset-password/update/page.tsx# 設定新密碼
 src/app/auth/confirm/route.ts                # Email 驗證、密碼重設連結（token_hash）
 src/app/auth/callback/route.ts               # Google OAuth（code exchange）
 src/app/auth/error/page.tsx
-src/app/workspaces/new/page.tsx
-src/app/w/[workspaceId]/layout.tsx           # 左側導覽＋右上個人選單
-src/app/w/[workspaceId]/page.tsx             # 應募列表（本計畫先放空白狀態）
-src/app/w/[workspaceId]/calendar/page.tsx    # 行事曆（本計畫先放空白狀態）
-src/app/w/[workspaceId]/settings/page.tsx
-src/app/settings/page.tsx
+src/app/(app)/layout.tsx                                # 登入後共用外框：頂部橫條（App 名稱＋個人選單）
+src/app/(app)/workspaces/new/page.tsx
+src/app/(app)/workspaces/[workspaceId]/layout.tsx       # 左側導覽＋封存橫幅
+src/app/(app)/workspaces/[workspaceId]/page.tsx         # 應募列表（本計畫先放空白狀態）
+src/app/(app)/workspaces/[workspaceId]/calendar/page.tsx # 行事曆（本計畫先放空白狀態）
+src/app/(app)/workspaces/[workspaceId]/settings/page.tsx
+src/app/(app)/settings/page.tsx
 src/components/app-shell/sidebar.tsx
 src/components/app-shell/workspace-switcher.tsx
 src/components/app-shell/user-menu.tsx
@@ -278,30 +279,31 @@ git commit -m "feat(auth): signup with verification, login, logout, password res
 ### Task 5: 建立 workspace、登入後導向、App 外框與切換
 
 **Files:**
-- Create: `src/lib/workspaces/{landing,schemas,queries,actions}.ts`、`src/app/page.tsx`、`src/app/workspaces/new/page.tsx`、`src/app/w/[workspaceId]/{layout,page}.tsx`、`src/app/w/[workspaceId]/calendar/page.tsx`、`src/components/app-shell/{sidebar,workspace-switcher,user-menu}.tsx`
+- Create: `src/lib/workspaces/{landing,schemas,queries,actions}.ts`、`src/app/page.tsx`、`src/app/(app)/layout.tsx`、`src/app/(app)/workspaces/new/page.tsx`、`src/app/(app)/workspaces/[workspaceId]/{layout,page}.tsx`、`src/app/(app)/workspaces/[workspaceId]/calendar/page.tsx`、`src/components/app-shell/{sidebar,workspace-switcher,user-menu}.tsx`
 
 **Interfaces:**
 - Consumes: `requireUser`（Task 3）、RPC `create_workspace`（Task 2）、`signOut`（Task 4）
 - Produces:
   - `type WorkspaceSummary = { id: string; name: string; archivedAt: string | null; createdAt: string }`
-  - `pickLandingPath(workspaces: WorkspaceSummary[]): string`（landing.ts）：未封存中 `createdAt` 最新的那一個的 `/w/{id}`；沒有未封存的就回傳 `/workspaces/new`。不能依賴陣列順序。
+  - `pickLandingPath(workspaces: WorkspaceSummary[]): string`（landing.ts）：未封存中 `createdAt` 最新的那一個的 `/workspaces/{id}`；沒有未封存的就回傳 `/workspaces/new`。不能依賴陣列順序。
   - `listWorkspaces(): Promise<WorkspaceSummary[]>`
   - `getOwnedWorkspace(id: string): Promise<Workspace>`：id 不是 uuid、不存在、或不是自己的，一律 `notFound()`。
   - `workspaceInputSchema`：`name`（trim 後 1–100 字）、`startedOn`（`YYYY-MM-DD`）、`note`（最多 2000 字，預設 `''`）
-  - server action `createWorkspace(formData)`：驗證 → `rpc('create_workspace')` → redirect `/w/{id}`
+  - server action `createWorkspace(formData)`：驗證 → `rpc('create_workspace')` → redirect `/workspaces/{id}`
 
 - [ ] **Step 1: 實作**
 
 - `app/page.tsx`：`requireUser()` → `listWorkspaces()` → `redirect(pickLandingPath(...))`。
 - `workspaces/new/page.tsx`：開始日預設為今天（Asia/Tokyo）。
-- `w/[workspaceId]/layout.tsx`：`getOwnedWorkspace()`；左側導覽有 workspace 下拉選單、「応募一覧」「カレンダー」「ワークスペース設定」；右上個人選單有「個人設定」和「ログアウト」。封存時在頁面頂端顯示 `ja.workspace.archivedBanner`。
+- `(app)/layout.tsx`：`/settings`、`/workspaces/new` 和 workspace 內頁面共用的頂部橫條，左邊 App 名稱連回首頁，右邊個人選單有「個人設定」和「ログアウト」。
+- `workspaces/[workspaceId]/layout.tsx`：`getOwnedWorkspace()`；左側導覽有 workspace 下拉選單、「応募一覧」「カレンダー」「ワークスペース設定」。封存時在內容區頂端顯示 `ja.workspace.archivedBanner`。
 - 下拉選單分兩組：未封存的在上面，封存的在 `ja.workspace.archivedGroup` 底下；最下面有「＋ 新しいワークスペース」連到 `/workspaces/new`。
 - 應募列表頁與行事曆頁本計畫只顯示空白狀態文字（`ja.placeholder.comingSoon`）。
 
 - [ ] **Step 2: 確認**
 
 Run: `npx tsc --noEmit && npm run lint`
-Expected: 沒有錯誤。新帳號登入會到 `/workspaces/new`；建立後進到 `/w/{id}`；打開 `/w/abc` 和 `/w/00000000-0000-0000-0000-000000000000` 都是 404。
+Expected: 沒有錯誤。新帳號登入會到 `/workspaces/new`；建立後進到 `/workspaces/{id}`；打開 `/workspaces/abc` 和 `/workspaces/00000000-0000-0000-0000-000000000000` 都是 404。
 
 - [ ] **Step 3: Commit**
 
@@ -315,7 +317,7 @@ git commit -m "feat(workspace): create, landing redirect, app shell and switcher
 ### Task 6: Workspace 設定：編輯、封存、取消封存、刪除
 
 **Files:**
-- Create: `src/app/w/[workspaceId]/settings/page.tsx`、`src/components/confirm-delete-form.tsx`
+- Create: `src/app/(app)/workspaces/[workspaceId]/settings/page.tsx`、`src/components/confirm-delete-form.tsx`
 - Modify: `src/lib/workspaces/actions.ts`、`src/messages/ja.ts`
 
 **Interfaces:**
@@ -327,7 +329,7 @@ git commit -m "feat(workspace): create, landing redirect, app shell and switcher
 
 - [ ] **Step 1: 實作**
 
-- 每個 action 開頭：`requireUser()` → `getOwnedWorkspace(id)` →（除了 unarchive、delete）`assertWritable(ws)`。DB 的 trigger 是第二道防線。成功後 `revalidatePath('/w/' + id, 'layout')`。
+- 每個 action 開頭：`requireUser()` → `getOwnedWorkspace(id)` →（除了 unarchive、delete）`assertWritable(ws)`。DB 的 trigger 是第二道防線。成功後 `revalidatePath('/workspaces/' + id, 'layout')`。
 - `deleteWorkspace` 在 server 端再比對一次 `confirmation === ws.name`，成功後 redirect `/`。
 - 封存中的 workspace：設定表單 disabled，只顯示「取消封存」和「刪除」。封存的 workspace 也可以直接刪除。
 
@@ -348,7 +350,7 @@ git commit -m "feat(workspace): settings page with edit, archive, unarchive, del
 ### Task 7: 個人設定與刪除帳號
 
 **Files:**
-- Create: `src/lib/profile/{schemas,actions}.ts`、`src/app/settings/page.tsx`
+- Create: `src/lib/profile/{schemas,actions}.ts`、`src/app/(app)/settings/page.tsx`
 - Modify: `src/components/app-shell/user-menu.tsx`、`src/messages/ja.ts`
 
 **Interfaces:**
