@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Notice } from '@/components/ui';
 import {
@@ -19,6 +20,7 @@ import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
 import { ApplicationsTable, type TableContext } from './applications-table';
 import { BatchBar } from './batch-bar';
+import { DetailPanel } from './detail-panel';
 import { StatsCards } from './stats-cards';
 import { Toolbar } from './toolbar';
 
@@ -182,9 +184,43 @@ export function ApplicationsView({
       } else setError(res.error);
     });
 
+  // 詳細側欄：網址的 ?app=<id>。用 history.replaceState 切換，不重新向 server 取資料。
+  const searchParams = useSearchParams();
+  const openId = searchParams.get('app');
+  const openRow = openId ? rows.find((r) => r.id === openId) : undefined;
+  const setOpenId = useCallback((id: string | null) => {
+    const params = new URLSearchParams(window.location.search);
+    if (id) params.set('app', id);
+    else params.delete('app');
+    const qs = params.toString();
+    window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname);
+  }, []);
+  // 不存在的 id（已刪除、別人的）：不開側欄並移除參數
+  useEffect(() => {
+    if (openId && !openRow) setOpenId(null);
+  }, [openId, openRow, setOpenId]);
+  const closePanel = useCallback(() => setOpenId(null), [setOpenId]);
+
+  const deleteOne = async (id: string) => {
+    const res = await deleteApplications(workspaceId, [id]);
+    if (!res.ok) {
+      setError(res.error);
+      return false;
+    }
+    confirmed.current.delete(id);
+    setRows((prev) => prev.filter((r) => r.id !== id));
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    setOpenId(null);
+    return true;
+  };
+
   const ctx = useMemo<TableContext>(
-    () => ({ options, timezone, readOnly, workspaceId, onPatch, onStatus }),
-    [options, timezone, readOnly, workspaceId, onPatch, onStatus],
+    () => ({ options, timezone, readOnly, workspaceId, onPatch, onStatus, onOpen: setOpenId }),
+    [options, timezone, readOnly, workspaceId, onPatch, onStatus, setOpenId],
   );
 
   return (
@@ -280,6 +316,8 @@ export function ApplicationsView({
       ) : (
         shown.length === 0 && <p className="text-sm text-stone-500">{t.noMatches}</p>
       )}
+
+      {openRow && <DetailPanel key={openRow.id} row={openRow} ctx={ctx} onClose={closePanel} onDelete={() => deleteOne(openRow.id)} />}
     </div>
   );
 }

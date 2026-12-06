@@ -13,7 +13,6 @@ import {
   type ColumnVisibilityState,
   type SortingState,
 } from '@tanstack/react-table';
-import Link from 'next/link';
 import { useMemo, type ReactNode } from 'react';
 import { COLUMN_IDS, PRIORITIES, TEXT_LIMITS, type ColumnId } from '@/lib/applications/constants';
 import { formatDate, formatDay } from '@/lib/applications/format';
@@ -59,6 +58,7 @@ export type TableContext = {
   workspaceId: string;
   onPatch: (id: string, patch: ApplicationPatch) => void;
   onStatus: (id: string, statusOptionId: string) => void;
+  onOpen: (id: string) => void;
 };
 
 function textColumn(id: 'jobTitle' | 'industry' | 'location' | 'salary' | 'channel' | 'memo', ctx: TableContext) {
@@ -92,15 +92,19 @@ function buildColumns(ctx: TableContext) {
         const row = info.row.original;
         return (
           <div className="flex items-start gap-1.5">
-            <Link
+            <a
               href={`?app=${row.id}`}
-              scroll={false}
-              replace
+              onClick={(e) => {
+                // 一般點擊在同頁開側欄；Ctrl/⌘ 點擊照常開新分頁
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                ctx.onOpen(row.id);
+              }}
               className="mt-0.5 shrink-0 text-stone-400 hover:text-stone-700"
-              aria-label={`${row.company}の詳細`}
+              aria-label={ja.applications.detail.open(row.company)}
             >
               📄
-            </Link>
+            </a>
             <div className="min-w-0 flex-1 font-semibold">
               <EditableText
                 label={col.company}

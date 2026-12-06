@@ -383,7 +383,7 @@ git commit -m "feat(applications): batch status, priority and delete"
 **Interfaces:**
 - Consumes: `getApplicationHistory`、`updateApplication`、`changeStatus`、`deleteApplications`（Task 2）
 
-- [ ] **Step 1: 側欄**
+- [x] **Step 1: 側欄**
 
 網址 `?app=<id>` 時從右側滑出（用 `useSearchParams` 與 `router.replace` 開關，不重新載入頁面）；id 不存在時不開側欄並移除參數。內容：全部欄位（可編輯，共用 `cells.tsx` 的編輯器）、進捗變更紀錄（新的在上，「書類審査中 → 一次面接　2026/09/12 14:03」，`from_label` 為空時只顯示 to）、求人原文（唯讀，空的就不顯示）、刪除按鈕（確認後關閉側欄）。Esc 或點側欄外關閉。
 
@@ -391,9 +391,15 @@ git commit -m "feat(applications): batch status, priority and delete"
 
 瀏覽器：直接打開帶 `?app=` 的網址會開側欄；側欄裡改進捗後紀錄立即出現、列表同步；刪除後側欄關閉、列表移除。`pnpm build && pnpm exec tsc --noEmit && pnpm lint`。
 
-- [ ] **Step 3: 更新 phase_1.md 與 Commit**
+狀態：build、tsc、lint 通過；直接打開 `?app=` 會渲染側欄（欄位、求人原文、紀錄區）、不存在的 id 不開、紀錄新的在上、讀不到別人的紀錄、封存時唯讀但可看紀錄、刪除後不再出現，都已用腳本確認（8 項）。**瀏覽器實際操作（滑出、Esc／點外面關閉、側欄改進捗後紀錄即時更新）還沒做。**
+
+實作差異：開關側欄用 `window.history.replaceState`（Next 會同步到 `useSearchParams`），不用 `router.replace`，避免重新向 server 取整頁資料；沒有滑入動畫。
+
+- [x] **Step 3: 更新 phase_1.md 與 Commit**
 
 phase_1.md 第 12 節中，這份計畫涵蓋且已在瀏覽器確認過的完成標準打勾（列表欄位與行內編輯、篩選排序搜尋與 Save/Reset、進捗選項編輯、4 個統計數字）。
+
+狀態：**phase_1.md 尚未打勾**——這些項目目前只用腳本確認，還沒在瀏覽器確認。
 
 ```bash
 git add -A

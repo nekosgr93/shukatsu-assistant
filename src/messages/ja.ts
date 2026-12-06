@@ -168,6 +168,16 @@ export const ja = {
     saveView: 'Save',
     resetView: 'Reset',
     viewSaved: '表示設定を保存しました。',
+    detail: {
+      open: (company: string) => `${company}の詳細`,
+      title: (company: string) => `${company}の詳細`,
+      close: '閉じる',
+      history: '進捗の履歴',
+      noHistory: 'まだ進捗の変更はありません。',
+      postingText: '求人原文',
+      delete: 'この応募を削除',
+      confirmDelete: (company: string) => `「${company}」の応募を削除します。元に戻せません。`,
+    },
     batch: {
       toolbar: '一括操作',
       selected: (n: number) => `${n} 件選択中`,
