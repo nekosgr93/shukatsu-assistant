@@ -11,17 +11,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js 26
-        uses: actions/setup-node@v6
+      # 安裝 pnpm（版本讀 package.json 的 packageManager）和 Node.js，快取 pnpm store，並執行 pnpm install。
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
         with:
-          node-version: 26
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          runtime: node@26
+          cache: true
 
       # db 測試需要本機 Supabase：啟動時會套用 migrations 和 seed.sql（seed 設定 app_server 的密碼）。
       # 測試用不到的服務不啟動，縮短時間。
