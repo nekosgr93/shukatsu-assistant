@@ -6,7 +6,7 @@ import { appliedOnAccessor, features } from './table-features';
 type Row = { company: string; appliedOn: string | null };
 const data: Row[] = [
   { company: 'b社', appliedOn: '2026-12-03' },
-  { company: 'A社', appliedOn: null },
+  { company: 'B社', appliedOn: null },
   { company: 'item 10', appliedOn: '2026-12-01' },
   { company: 'a社', appliedOn: null },
   { company: 'item 2', appliedOn: '2026-12-02' },
@@ -37,7 +37,8 @@ describe('table sorting', () => {
 
   it('sorts text case-insensitively with natural numbers', () => {
     const c = sorted('company', false);
-    expect(Math.abs(c.indexOf('A社') - c.indexOf('a社'))).toBe(1);
+    // 區分大小寫的排序會把大寫的 B社 排在 a社 前面
+    expect(c.indexOf('a社')).toBeLessThan(c.indexOf('B社'));
     expect(c.indexOf('item 2')).toBeLessThan(c.indexOf('item 10'));
   });
 });
