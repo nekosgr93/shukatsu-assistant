@@ -16,6 +16,7 @@ import type { ColumnId, Priority } from '@/lib/applications/constants';
 import type { ApplicationPatch, ViewState } from '@/lib/applications/schemas';
 import { computeStats, filterRows, viewKey } from '@/lib/applications/view';
 import { saveView } from '@/lib/applications/view-actions';
+import { safeCall } from '@/lib/safe-call';
 import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
 import { ApplicationsTable, type TableContext } from './applications-table';
@@ -89,7 +90,7 @@ export function ApplicationsView({
       const isLatest = (id: string) => seq.current.get(id) === mine.get(id);
 
       setRows((prev) => prev.map((r) => (mine.has(r.id) ? optimistic(r) : r)));
-      const res = await call();
+      const res = await safeCall(call);
 
       if (res.ok) {
         const returned = 'rows' in res && res.rows ? res.rows : 'row' in res && res.row ? [res.row] : [];
@@ -164,7 +165,7 @@ export function ApplicationsView({
   const onBatchDelete = () => {
     const ids = new Set(targetIds);
     return runBatch(async () => {
-      const res = await deleteApplications(workspaceId, [...ids]);
+      const res = await safeCall(() => deleteApplications(workspaceId, [...ids]));
       if (!res.ok) {
         setError(res.error);
         return false;
@@ -177,7 +178,7 @@ export function ApplicationsView({
 
   const onSave = () =>
     startSaving(async () => {
-      const res = await saveView(workspaceId, view);
+      const res = await safeCall(() => saveView(workspaceId, view));
       if (res.ok) {
         setSavedView(view);
         setNotice(t.viewSaved);
@@ -202,7 +203,7 @@ export function ApplicationsView({
   const closePanel = useCallback(() => setOpenId(null), [setOpenId]);
 
   const deleteOne = async (id: string) => {
-    const res = await deleteApplications(workspaceId, [id]);
+    const res = await safeCall(() => deleteApplications(workspaceId, [id]));
     if (!res.ok) {
       setError(res.error);
       return false;
@@ -302,8 +303,8 @@ export function ApplicationsView({
           readOnly ? null : (
             <NewRow
               onCreate={async (company) => {
-                const res = await createApplication(workspaceId, { company });
-                if (res.ok && res.row) applyRows([res.row]);
+                const res = await safeCall(() => createApplication(workspaceId, { company }));
+                if (res.ok && 'row' in res && res.row) applyRows([res.row]);
                 else if (!res.ok) setError(res.error);
                 return res.ok;
               }}

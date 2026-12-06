@@ -43,7 +43,9 @@ export function DetailPanel({
   // 開啟時、以及 server 確認更新後（updatedAt 變了）重新讀紀錄
   useEffect(() => {
     let alive = true;
-    fetchStatusHistory(workspaceId, row.id).then((h) => alive && setHistory(h));
+    fetchStatusHistory(workspaceId, row.id)
+      .then((h) => alive && setHistory(h))
+      .catch(() => alive && setHistory([]));
     return () => {
       alive = false;
     };

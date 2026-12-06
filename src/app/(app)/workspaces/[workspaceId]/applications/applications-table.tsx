@@ -1,13 +1,7 @@
 'use client';
 
 import {
-  columnResizingFeature,
-  columnSizingFeature,
-  columnVisibilityFeature,
   createColumnHelper,
-  createSortedRowModel,
-  rowSortingFeature,
-  tableFeatures,
   useTable,
   type ColumnSizingState,
   type ColumnVisibilityState,
@@ -17,19 +11,13 @@ import { useMemo, type ReactNode } from 'react';
 import { COLUMN_IDS, PRIORITIES, TEXT_LIMITS, type ColumnId } from '@/lib/applications/constants';
 import { formatDate, formatDay } from '@/lib/applications/format';
 import type { ApplicationPatch } from '@/lib/applications/schemas';
+import { appliedOnAccessor, features } from '@/lib/applications/table-features';
 import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
 import { BadgeSelect, EditableText, isSafeUrl, type BadgeChoice } from './cells';
 
 const col = ja.applications.columns;
 
-const features = tableFeatures({
-  columnVisibilityFeature,
-  columnSizingFeature,
-  columnResizingFeature,
-  rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
-});
 
 const helper = createColumnHelper<typeof features, ApplicationRow>();
 
@@ -212,7 +200,7 @@ function buildColumns(ctx: TableContext) {
         );
       },
     }),
-    helper.accessor('appliedOn', {
+    helper.accessor(appliedOnAccessor, {
       id: 'appliedOn',
       header: col.appliedOn,
       size: DEFAULT_WIDTHS.appliedOn,
@@ -222,7 +210,7 @@ function buildColumns(ctx: TableContext) {
           label={col.appliedOn}
           type="date"
           value={info.getValue() ?? ''}
-          display={formatDay(info.getValue())}
+          display={formatDay(info.getValue() ?? null)}
           readOnly={ctx.readOnly}
           onCommit={(v) => ctx.onPatch(info.row.original.id, { appliedOn: v || null })}
         />

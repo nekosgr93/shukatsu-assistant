@@ -13,6 +13,7 @@ import {
   updateStatusOption,
   type StatusOptionInput,
 } from '@/lib/status-options/actions';
+import { safeCall } from '@/lib/safe-call';
 import { ja } from '@/messages/ja';
 
 const t = ja.statusOptions;
@@ -77,7 +78,7 @@ export function StatusOptionsEditor({
   function run(action: () => Promise<ActionResult>, onOk?: () => void) {
     setError(null);
     startTransition(async () => {
-      const res = await action();
+      const res = await safeCall(action);
       if (!res.ok) setError(res.error);
       else onOk?.();
     });
