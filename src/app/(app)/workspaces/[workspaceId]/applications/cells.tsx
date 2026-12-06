@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Badge } from '@/components/badge';
 
 /** 點擊後變成輸入框的文字儲存格。Enter（多行時為 Ctrl/⌘+Enter）或失焦存檔，Esc 取消。 */
@@ -104,7 +105,10 @@ export function EditableText({
 
 export type BadgeChoice = { value: string; label: string; color: string };
 
-/** 彩色標籤的單選儲存格（順位、進捗）。點擊展開選單。 */
+/**
+ * 彩色標籤的單選儲存格（順位、進捗）。點擊展開選單。
+ * 選單用 portal 放到 body、以 fixed 定位：儲存格有 overflow-hidden，放在裡面會被裁掉。
+ */
 export function BadgeSelect({
   value,
   choices,
@@ -119,20 +123,46 @@ export function BadgeSelect({
   label: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const current = choices.find((c) => c.value === value);
+
+  // 依按鈕位置決定選單位置；下方空間不夠時往上開
+  useLayoutEffect(() => {
+    if (!open || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    const below = window.innerHeight - r.bottom - 8;
+    const above = r.top - 8;
+    const left = Math.min(r.left, window.innerWidth - 216);
+    setPos(
+      below >= 200 || below >= above
+        ? { left, top: r.bottom + 4, maxHeight: Math.min(288, below) }
+        : { left, bottom: window.innerHeight - r.top + 4, maxHeight: Math.min(288, above) },
+    );
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
+    const close = () => setOpen(false);
     const onPointerDown = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!ref.current?.contains(t) && !listRef.current?.contains(t)) close();
     };
-    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    // fixed 定位不會跟著捲動，捲動（選單本身以外）或縮放視窗就關閉
+    const onScroll = (e: Event) => {
+      if (!listRef.current?.contains(e.target as Node)) close();
+    };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', close);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', close);
     };
   }, [open]);
 
@@ -151,11 +181,15 @@ export function BadgeSelect({
       >
         {badge ?? <span className="text-stone-400">—</span>}
       </button>
-      {open && (
+      {open &&
+        pos &&
+        createPortal(
         <ul
+          ref={listRef}
           role="listbox"
           aria-label={label}
-          className="absolute left-0 z-30 mt-1 max-h-72 w-52 overflow-auto rounded-md border border-stone-200 bg-white py-1 shadow-lg"
+          style={{ position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight }}
+          className="z-[60] w-52 overflow-auto rounded-md border border-stone-200 bg-white py-1 shadow-lg"
         >
           {choices.map((c) => (
             <li key={c.value}>
@@ -173,8 +207,9 @@ export function BadgeSelect({
               </button>
             </li>
           ))}
-        </ul>
-      )}
+        </ul>,
+          document.body,
+        )}
     </div>
   );
 }
