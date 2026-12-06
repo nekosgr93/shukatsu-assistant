@@ -353,7 +353,7 @@ git commit -m "feat(applications): stats cards, filters, sorting, saved view"
 - Create: `applications/batch-bar.tsx`
 - Modify: `applications-table.tsx`、`applications-view.tsx`、`src/messages/ja.ts`
 
-- [ ] **Step 1: 勾選與工具列**
+- [x] **Step 1: 勾選與工具列**
 
 每列與標題列有勾選框（標題列勾選＝目前篩選結果全部）。有勾選時表格上方出現工具列：「N 件選択中」、進捗變更、順位變更、削除、選択解除。刪除前用確認對話框（「N 件の応募を削除します。元に戻せません。」）。呼叫 `changeStatus`／`setPriority`／`deleteApplications`，成功後用回傳的 rows 更新畫面。封存時不顯示勾選框。
 
@@ -361,7 +361,11 @@ git commit -m "feat(applications): stats cards, filters, sorting, saved view"
 
 瀏覽器：批次改進捗後每筆都有一筆紀錄、stage 正確；批次刪除後重新整理仍不存在。`pnpm exec tsc --noEmit && pnpm lint`。
 
-- [ ] **Step 3: Commit**
+狀態：tsc、lint 通過；批次改進捗（每筆一筆紀錄、沿用階段正確）、批次改順位、批次刪除（含紀錄）與重新整理、混入他人 id 時整批拒絕、封存時沒有勾選框且被拒，都已用腳本確認（10 項）。**瀏覽器實際勾選操作還沒做。**
+
+實作差異：批次操作的對象是「勾選中且目前篩選結果看得到的列」，被篩選掉的列即使先前勾過也不會被操作。
+
+- [x] **Step 3: Commit**
 
 ```bash
 git add -A

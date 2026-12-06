@@ -240,6 +240,7 @@ export function ApplicationsTable({
   sorting,
   onSortingChange,
   footer,
+  selection,
 }: {
   rows: ApplicationRow[];
   ctx: TableContext;
@@ -249,6 +250,8 @@ export function ApplicationsTable({
   sorting: SortingState;
   onSortingChange: (s: SortingState) => void;
   footer?: ReactNode;
+  /** 勾選（封存時傳 null，不顯示勾選框） */
+  selection: { ids: Set<string>; onToggle: (id: string) => void; onToggleAll: () => void } | null;
 }) {
   // 欄位定義依賴選項與時區，這些變了才重建。
   const columns = useMemo(() => buildColumns(ctx), [ctx]);
@@ -280,12 +283,32 @@ export function ApplicationsTable({
     enableMultiSort: false,
   });
 
+  const CHECK_WIDTH = 36;
+  const visibleIds = rows.map((r) => r.id);
+  const checkedCount = selection ? visibleIds.filter((id) => selection.ids.has(id)).length : 0;
+
   return (
     <div className="overflow-x-auto rounded-md border border-stone-200 bg-white">
-      <table className="table-fixed border-collapse text-sm" style={{ width: table.getTotalSize() }}>
+      <table
+        className="table-fixed border-collapse text-sm"
+        style={{ width: table.getTotalSize() + (selection ? CHECK_WIDTH : 0) }}
+      >
         <thead>
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id} className="border-b border-stone-200 bg-stone-50 text-left text-xs text-stone-500">
+              {selection && (
+                <th style={{ width: CHECK_WIDTH }} className="border-r border-stone-200 text-center">
+                  <input
+                    type="checkbox"
+                    aria-label={ja.applications.batch.selectAll}
+                    checked={visibleIds.length > 0 && checkedCount === visibleIds.length}
+                    ref={(el) => {
+                      if (el) el.indeterminate = checkedCount > 0 && checkedCount < visibleIds.length;
+                    }}
+                    onChange={selection.onToggleAll}
+                  />
+                </th>
+              )}
               {group.headers.map((header) => {
                 const sorted = header.column.getIsSorted();
                 return (
@@ -322,7 +345,22 @@ export function ApplicationsTable({
         </thead>
         <tbody>
           {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} className="border-b border-stone-200 align-top hover:bg-stone-50/60">
+            <tr
+              key={row.id}
+              className={`border-b border-stone-200 align-top ${
+                selection?.ids.has(row.id) ? 'bg-blue-50/60' : 'hover:bg-stone-50/60'
+              }`}
+            >
+              {selection && (
+                <td style={{ width: CHECK_WIDTH }} className="border-r border-stone-200 pt-2 text-center">
+                  <input
+                    type="checkbox"
+                    aria-label={ja.applications.batch.selectRow(row.original.company)}
+                    checked={selection.ids.has(row.id)}
+                    onChange={() => selection.onToggle(row.id)}
+                  />
+                </td>
+              )}
               {row.getVisibleCells().map((cell) => (
                 <td
                   key={cell.id}

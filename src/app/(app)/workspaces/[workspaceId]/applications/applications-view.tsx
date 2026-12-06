@@ -5,17 +5,20 @@ import { Notice } from '@/components/ui';
 import {
   changeStatus,
   createApplication,
+  deleteApplications,
+  setPriority,
   updateApplication,
   type RowResult,
   type RowsResult,
 } from '@/lib/applications/actions';
-import type { ColumnId } from '@/lib/applications/constants';
+import type { ColumnId, Priority } from '@/lib/applications/constants';
 import type { ApplicationPatch, ViewState } from '@/lib/applications/schemas';
 import { computeStats, filterRows, viewKey } from '@/lib/applications/view';
 import { saveView } from '@/lib/applications/view-actions';
 import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
 import { ApplicationsTable, type TableContext } from './applications-table';
+import { BatchBar } from './batch-bar';
 import { StatsCards } from './stats-cards';
 import { Toolbar } from './toolbar';
 
@@ -48,6 +51,8 @@ export function ApplicationsView({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [batchBusy, setBatchBusy] = useState(false);
 
   // server 確認過的最新資料，與每列進行中的請求序號（只有最後一個請求的結果會套用到畫面）。
   const confirmed = useRef(new Map(initialRows.map((r) => [r.id, r])));
@@ -127,6 +132,47 @@ export function ApplicationsView({
   );
   const dirty = viewKey(view) !== viewKey(savedView);
 
+  // 批次操作的對象：勾選中、而且目前看得到的列（被篩選掉的不會被誤操作）
+  const targetIds = useMemo(() => shown.filter((r) => selected.has(r.id)).map((r) => r.id), [shown, selected]);
+
+  const runBatch = async (fn: () => Promise<boolean>) => {
+    setBatchBusy(true);
+    try {
+      if (await fn()) setSelected(new Set());
+    } finally {
+      setBatchBusy(false);
+    }
+  };
+
+  const onBatchStatus = (optionId: string) => {
+    const next = optionById.get(optionId);
+    const ids = targetIds;
+    return runBatch(() =>
+      mutate(ids, (r) => ({ ...r, statusOptionId: optionId, stage: next?.stage ?? r.stage }), () =>
+        changeStatus(workspaceId, ids, optionId),
+      ),
+    );
+  };
+
+  const onBatchPriority = (priority: Priority) => {
+    const ids = targetIds;
+    return runBatch(() => mutate(ids, (r) => ({ ...r, priority }), () => setPriority(workspaceId, ids, priority)));
+  };
+
+  const onBatchDelete = () => {
+    const ids = new Set(targetIds);
+    return runBatch(async () => {
+      const res = await deleteApplications(workspaceId, [...ids]);
+      if (!res.ok) {
+        setError(res.error);
+        return false;
+      }
+      for (const id of ids) confirmed.current.delete(id);
+      setRows((prev) => prev.filter((r) => !ids.has(r.id)));
+      return true;
+    });
+  };
+
   const onSave = () =>
     startSaving(async () => {
       const res = await saveView(workspaceId, view);
@@ -178,8 +224,38 @@ export function ApplicationsView({
         </div>
       )}
 
+      {!readOnly && targetIds.length > 0 && (
+        <BatchBar
+          count={targetIds.length}
+          options={options}
+          busy={batchBusy}
+          onStatus={onBatchStatus}
+          onPriority={onBatchPriority}
+          onDelete={onBatchDelete}
+          onClear={() => setSelected(new Set())}
+        />
+      )}
+
       <ApplicationsTable
         rows={shown}
+        selection={
+          readOnly
+            ? null
+            : {
+                ids: selected,
+                onToggle: (id) =>
+                  setSelected((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(id)) next.delete(id);
+                    else next.add(id);
+                    return next;
+                  }),
+                onToggleAll: () =>
+                  setSelected((prev) =>
+                    shown.every((r) => prev.has(r.id)) ? new Set() : new Set(shown.map((r) => r.id)),
+                  ),
+              }
+        }
         ctx={ctx}
         hidden={view.columns.hidden}
         widths={view.columns.widths}

@@ -168,6 +168,16 @@ export const ja = {
     saveView: 'Save',
     resetView: 'Reset',
     viewSaved: '表示設定を保存しました。',
+    batch: {
+      toolbar: '一括操作',
+      selected: (n: number) => `${n} 件選択中`,
+      changeStatus: '進捗を変更…',
+      changePriority: '順位を変更…',
+      clear: '選択解除',
+      confirmDelete: (n: number) => `${n} 件の応募を削除します。元に戻せません。`,
+      selectAll: '表示中の応募をすべて選択',
+      selectRow: (company: string) => `${company}を選択`,
+    },
     count: (shown: number, total: number) => (shown === total ? `${total} 件` : `${shown} / ${total} 件`),
   },
 
