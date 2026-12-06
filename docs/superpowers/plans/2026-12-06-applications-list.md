@@ -196,7 +196,7 @@ git commit -m "feat(applications): status rules and server actions"
 ### Task 3: workspace 設定的進捗選項編輯
 
 **Files:**
-- Create: `src/lib/status-options/actions.ts`、`src/app/(app)/workspaces/[workspaceId]/settings/status-options-editor.tsx`、`src/components/badge.tsx`
+- Create: `src/lib/status-options/{actions,queries}.ts`、`src/app/(app)/workspaces/[workspaceId]/settings/status-options-editor.tsx`、`src/components/badge.tsx`
 - Modify: `src/app/(app)/workspaces/[workspaceId]/settings/page.tsx`、`src/messages/ja.ts`
 
 **Interfaces:**
@@ -205,9 +205,9 @@ git commit -m "feat(applications): status rules and server actions"
   - `<Badge color={string}>{label}</Badge>`：帶圓點的膠囊標籤；color 是 Tailwind 色名（gray、blue、red、purple、orange、green、yellow、pink），對照表寫在元件裡。
   - `STATUS_COLORS: string[]`（可選的顏色）
   - server actions（回傳 `ActionResult`）：`createStatusOption(workspaceId, input: { label; stage: number | null; color })`、`updateStatusOption(workspaceId, optionId, input)`、`moveStatusOption(workspaceId, optionId, direction: 'up' | 'down')`、`deleteStatusOption(workspaceId, optionId, reassignToId: string | null)`
-  - `countApplicationsByOption(workspaceId): Promise<Record<string, number>>`
+  - `listStatusOptionsWithCounts(workspaceId): Promise<{ options: StatusOption[]; counts: Record<string, number> }>`（`status-options/queries.ts`，選項與使用筆數一次查）
 
-- [ ] **Step 1: actions**
+- [x] **Step 1: actions**
 
 - label trim 後 1–50 字；同 workspace 內不可重複（unique 違反時回傳 `ja.statusOptions.duplicateLabel`）。
 - 新增的 sort_order = 目前最大值 + 10。
@@ -215,7 +215,7 @@ git commit -m "feat(applications): status rules and server actions"
 - 改到達階段**不重算**已在使用的應募（設計文件第 6 節）。
 - `deleteStatusOption`：只剩一個選項時拒絕；有應募在用而 `reassignToId` 為 null 或等於自己 → 拒絕；否則同一交易裡對每筆應募呼叫 `applyStatusChange` 再刪除。
 
-- [ ] **Step 2: 編輯畫面**
+- [x] **Step 2: 編輯畫面**
 
 在 workspace 設定頁（資訊表單與封存區塊之間）加「進捗の選択肢」區塊：每列顯示 Badge 預覽、名稱、到達階段下拉（含「前の段階を引き継ぐ」）、顏色、使用中筆數、上移／下移、刪除。到達階段下拉旁的小字：「変更は、これからこの進捗に変更する応募にのみ反映されます」。刪除使用中的選項時展開改派目標的下拉選單。封存時整區唯讀。
 
@@ -223,7 +223,9 @@ git commit -m "feat(applications): status rules and server actions"
 
 瀏覽器：新增、改名、改顏色、排序、刪除未使用的選項、刪除使用中的選項並改派（改派的應募 stage 正確、各有一筆紀錄）、名稱重複的錯誤訊息、只剩一個時無法刪除。`pnpm exec tsc --noEmit && pnpm lint`。
 
-- [ ] **Step 4: Commit**
+狀態：tsc、lint 通過；上面每一項都已用腳本直接呼叫 server action 確認（17 項，另含改到達階段不重算、封存時被拒、封存頁沒有新增按鈕）。**瀏覽器實際點擊還沒做**（這個環境沒有可操作的瀏覽器）。
+
+- [x] **Step 4: Commit**
 
 ```bash
 git add -A
