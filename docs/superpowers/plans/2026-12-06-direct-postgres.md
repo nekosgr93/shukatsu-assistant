@@ -6,7 +6,7 @@
 
 **Architecture:** 新增 `src/lib/db/`：用 postgres.js 以專用角色 `app_server` 連線，`withUser(fn)` 開交易、設定 `request.jwt.claims`、`set local role authenticated` 後交給 Drizzle 查詢。現有 workspace／profile 程式改用 `withUser`；supabase-js 只留給 Auth。
 
-**Tech Stack:** Next.js 16.5、`drizzle-orm`、`drizzle-kit`、`postgres`（postgres.js）、Supabase 本機（Postgres 在 `127.0.0.1:54322`）。
+**Tech Stack:** Next.js 16.5、`drizzle-orm`、`postgres`（postgres.js）、Supabase 本機（Postgres 在 `127.0.0.1:54322`）。
 
 **Spec:** `docs/superpowers/specs/2026-12-06-direct-db-and-applications-design.md`（第 1、3 節）
 
@@ -17,7 +17,7 @@
 - `src/lib/db/` 只匯出 `withUser`、型別與錯誤輔助函式，**不匯出原始的 db／sql 物件**。
 - 使用者 id 只能來自 `requireUser()`，`withUser` 不接受 user id 參數。
 - `DATABASE_URL` 是 server 專用，不加 `NEXT_PUBLIC_`；`.env.example` 列出鍵、值留空。
-- DB 結構以 `supabase/migrations/*.sql` 為準；Drizzle schema 由 `drizzle-kit pull` 產生，不手改。
+- DB 結構以 `supabase/migrations/*.sql` 為準；Drizzle schema（`src/lib/db/schema.ts`）手寫、只寫欄位，改 migration 後同步修改並執行 `pnpm db:check` 比對。（原計畫用 `drizzle-kit pull` 產生，但它對這個 DB 產生的程式碼無法編譯，見 Task 1 Step 3。）
 - 畫面文字集中在 `src/messages/ja.ts`。
 
 ## Review Focus
@@ -36,11 +36,11 @@
 supabase/migrations/20261207000001_app_server_role.sql   # app_server 角色
 supabase/migrations/20261207000002_drop_create_workspace.sql
 supabase/seed.sql                                        # 本機：app_server 可登入
-drizzle.config.ts
 src/lib/db/client.ts          # postgres.js 連線（單例），不匯出到 db/ 以外
 src/lib/db/index.ts           # withUser、DbTx 型別
 src/lib/db/errors.ts          # pgErrorOf()
-src/lib/db/schema/            # drizzle-kit pull 產生（schema.ts、relations.ts）
+src/lib/db/schema.ts          # 手寫的 Drizzle 資料表定義（只有欄位）
+scripts/check-db-schema.mjs   # pnpm db:check：比對 schema.ts 與 DB 欄位
 src/lib/workspaces/defaults.ts  # 12 個預設進捗選項
 ```
 
@@ -49,7 +49,7 @@ src/lib/workspaces/defaults.ts  # 12 個預設進捗選項
 ### Task 1: 連線、`app_server` 角色、`withUser`
 
 **Files:**
-- Create: `supabase/migrations/20261207000001_app_server_role.sql`、`supabase/seed.sql`、`drizzle.config.ts`、`src/lib/db/{client,index,errors}.ts`、`src/lib/db/schema/*`（產生）
+- Create: `supabase/migrations/20261207000001_app_server_role.sql`、`supabase/seed.sql`、`src/lib/db/{client,index,errors,schema}.ts`、`scripts/check-db-schema.mjs`
 - Modify: `package.json`（依賴、script）、`.env.local`、`.env.example`
 
 **Interfaces:**
@@ -57,17 +57,16 @@ src/lib/workspaces/defaults.ts  # 12 個預設進捗選項
   - `type DbTx`（Drizzle 交易物件的型別）
   - `withUser<T>(fn: (tx: DbTx, user: User) => Promise<T>): Promise<T>`（`src/lib/db/index.ts`，`import 'server-only'`）。`User` 是 `@supabase/supabase-js` 的型別，來自 `requireUser()`。
   - `pgErrorOf(e: unknown): { message: string; code?: string; constraint?: string } | null`（`errors.ts`）：往 `cause` 找 postgres.js 的 `PostgresError`，找不到回傳 null。
-  - Drizzle schema：`src/lib/db/schema/schema.ts` 匯出 `workspaces`、`statusOptions`、`profiles`。
-  - script `db:pull`：`drizzle-kit pull`。
+  - Drizzle schema：`src/lib/db/schema.ts` 匯出 `workspaces`、`statusOptions`、`profiles`。
+  - script `db:check`：比對 `schema.ts` 與本機 DB 的欄位名稱、型別、可否為 null。
 
-- [ ] **Step 1: 安裝套件**
+- [x] **Step 1: 安裝套件**
 
 ```bash
 pnpm add drizzle-orm postgres
-pnpm add -D drizzle-kit
 ```
 
-- [ ] **Step 2: migration 與 seed**
+- [x] **Step 2: migration 與 seed**
 
 `20261207000001_app_server_role.sql`：
 
@@ -86,21 +85,21 @@ alter role app_server with login password 'app_server_local';
 
 `.env.local` 加：
 - `DATABASE_URL=postgresql://app_server:app_server_local@127.0.0.1:54322/postgres`
-- `DATABASE_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres`（只給 `drizzle-kit pull` 用）
+- `DATABASE_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres`（只給 `pnpm db:check` 用）
 
 `.env.example` 加同樣兩個鍵（值留空），並註解 `DATABASE_ADMIN_URL` 只在開發時使用。
 
 Run: `pnpm exec supabase db reset`
 Expected: 沒有錯誤。
 
-- [ ] **Step 3: `drizzle.config.ts` 與產生 schema**
+- [x] **Step 3: 手寫 Drizzle schema 與比對腳本**
 
-`drizzle.config.ts`：開頭 `process.loadEnvFile('.env.local')`（檔案不存在時略過）；`dialect: 'postgresql'`、`schemaFilter: ['public']`、`out: './src/lib/db/schema'`、`dbCredentials.url = process.env.DATABASE_ADMIN_URL`。`package.json` 加 `"db:pull": "drizzle-kit pull"`。
+原計畫用 `drizzle-kit pull` 產生，實際產生的程式碼無法編譯（`default(')`、引用未定義的 `users`、`started_on` 的預設值被截斷），所以改成手寫：`src/lib/db/schema.ts` 只寫欄位（時間、日期用 `mode: 'string'`），check、外鍵、RLS 留在 SQL。另寫 `scripts/check-db-schema.mjs`（`pnpm db:check`）比對每個欄位的名稱、型別、可否為 null。
 
-Run: `pnpm db:pull`
-Expected: `src/lib/db/schema/schema.ts` 內含 `workspaces`、`statusOptions`、`profiles`。drizzle-kit 另外產生的 migration 快照檔（`meta/`、`*.sql`）不需要，加進 `.gitignore` 或刪除。
+Run: `pnpm db:check`
+Expected: `schema.ts matches DB (3 tables)`；故意把一個欄位改成不一致時會列出差異並失敗。
 
-- [ ] **Step 4: 實作 `client.ts`、`withUser`、`pgErrorOf`**
+- [x] **Step 4: 實作 `client.ts`、`withUser`、`pgErrorOf`**
 
 - `client.ts`：postgres.js 連 `DATABASE_URL`，`prepare: false`（正式環境走連線池的 transaction 模式）；開發時存在 `globalThis` 避免 HMR 重複建立連線。
 - `withUser`：`requireUser()` → `db.transaction(async (tx) => { select set_config('request.jwt.claims', <json>, true); set local role authenticated; return fn(tx, user); })`。claims json 為 `{"sub": user.id, "role": "authenticated"}`，用參數綁定傳入，不要字串拼接。
@@ -109,12 +108,12 @@ Expected: `src/lib/db/schema/schema.ts` 內含 `workspaces`、`statusOptions`、
 - 不切換角色直接 `select * from public.workspaces` → permission denied。
 - 在交易裡設定一個存在的使用者 claims ＋ `set local role authenticated` → 只查到該使用者的 workspace。
 
-- [ ] **Step 5: 確認**
+- [x] **Step 5: 確認**
 
 Run: `pnpm exec tsc --noEmit && pnpm lint`
 Expected: 沒有錯誤（這個 task 還沒有程式呼叫 `withUser`）。
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add -A
@@ -131,7 +130,7 @@ git commit -m "feat(db): direct Postgres connection with app_server role and wit
 - Delete: `src/lib/supabase/database.types.ts`、script `db:types`
 
 **Interfaces:**
-- Consumes: `withUser`、`DbTx`、`pgErrorOf`、Drizzle schema（Task 1）
+- Consumes: `withUser`、`DbTx`、`pgErrorOf`、`src/lib/db/schema.ts`（Task 1）
 - Produces:
   - `DEFAULT_STATUS_OPTIONS: readonly { label: string; stage: number | null; color: string; sortOrder: number }[]`（`defaults.ts`，12 筆，值照 `20261205000002_workspaces.sql` 的 `create_workspace`）
   - `type Workspace`：改成 Drizzle 的 `typeof workspaces.$inferSelect`（欄位變成 camelCase：`ownerId`、`startedOn`、`archivedAt`、`createdAt`）。所有用到 `workspace.archived_at`、`started_on` 的頁面跟著改。
@@ -156,7 +155,7 @@ git commit -m "feat(db): direct Postgres connection with app_server role and wit
 `supabase/config.jsonc`：`api.enabled: false`，加註解「資料一律由 server 直連 Postgres；Data API 關閉，正式環境也要在 dashboard 關閉」。
 刪除 `src/lib/supabase/database.types.ts` 和 `db:types` script；`server.ts`、`browser.ts`、`session.ts`、`admin.ts` 拿掉 `<Database>` 泛型。
 
-Run: `pnpm exec supabase stop && pnpm exec supabase start && pnpm exec supabase db reset && pnpm db:pull`
+Run: `pnpm exec supabase stop && pnpm exec supabase start && pnpm exec supabase db reset && pnpm db:check`
 Expected: 沒有錯誤；`curl http://127.0.0.1:54321/rest/v1/workspaces` 不再回應資料（404 或連線錯誤）；`/auth/v1/health` 仍正常。
 
 - [ ] **Step 4: 確認型別、lint、build**
