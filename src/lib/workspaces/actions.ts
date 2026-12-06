@@ -28,7 +28,7 @@ export async function createWorkspace(
   });
 
   if (error || !id) return { ok: false, error: ja.common.unexpectedError, values };
-  redirect(`/w/${id}`);
+  redirect(`/workspaces/${id}`);
 }
 
 export async function updateWorkspace(
@@ -51,7 +51,7 @@ export async function updateWorkspace(
     .eq('id', ws.id);
 
   if (error) return { ok: false, error: ja.common.unexpectedError, values };
-  revalidatePath(`/w/${ws.id}`, 'layout');
+  revalidatePath(`/workspaces/${ws.id}`, 'layout');
   return { ok: true, message: ja.common.saved };
 }
 
@@ -67,7 +67,7 @@ export async function archiveWorkspace(id: string): Promise<ActionResult> {
     .eq('id', ws.id);
 
   if (error) return { ok: false, error: ja.common.unexpectedError };
-  revalidatePath(`/w/${ws.id}`, 'layout');
+  revalidatePath(`/workspaces/${ws.id}`, 'layout');
   return { ok: true };
 }
 
@@ -78,7 +78,7 @@ export async function unarchiveWorkspace(id: string): Promise<ActionResult> {
   const { error } = await supabase.from('workspaces').update({ archived_at: null }).eq('id', ws.id);
 
   if (error) return { ok: false, error: ja.common.unexpectedError };
-  revalidatePath(`/w/${ws.id}`, 'layout');
+  revalidatePath(`/workspaces/${ws.id}`, 'layout');
   return { ok: true };
 }
 

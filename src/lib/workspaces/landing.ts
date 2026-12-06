@@ -15,5 +15,5 @@ export function pickLandingPath(workspaces: WorkspaceSummary[]): string {
     if (ws.archivedAt) continue;
     if (!newest || Date.parse(ws.createdAt) > Date.parse(newest.createdAt)) newest = ws;
   }
-  return newest ? `/w/${newest.id}` : '/workspaces/new';
+  return newest ? `/workspaces/${newest.id}` : '/workspaces/new';
 }

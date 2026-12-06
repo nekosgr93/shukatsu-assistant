@@ -52,7 +52,7 @@ export function WorkspaceLinks({
       {items.map((w) => (
         <Link
           key={w.id}
-          href={`/w/${w.id}`}
+          href={`/workspaces/${w.id}`}
           aria-current={w.id === currentId ? 'page' : undefined}
           className="block truncate px-4 py-2 text-sm hover:bg-stone-100 aria-[current=page]:font-semibold"
         >

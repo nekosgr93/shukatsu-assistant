@@ -8,7 +8,7 @@ import { ja } from '@/messages/ja';
 /** 左側導覽：workspace 切換＋應募列表、行事曆、workspace 設定。 */
 export function Sidebar({ workspaceId, switcher }: { workspaceId: string; switcher: ReactNode }) {
   const pathname = usePathname();
-  const base = `/w/${workspaceId}`;
+  const base = `/workspaces/${workspaceId}`;
   const links = [
     { href: base, label: ja.nav.applications },
     { href: `${base}/calendar`, label: ja.nav.calendar },
@@ -16,8 +16,7 @@ export function Sidebar({ workspaceId, switcher }: { workspaceId: string; switch
   ];
 
   return (
-    <aside className="w-full shrink-0 border-b border-stone-200 bg-stone-100/60 p-4 md:min-h-screen md:w-60 md:border-r md:border-b-0">
-      <p className="mb-3 text-xs font-semibold tracking-wide text-stone-500">{ja.appName}</p>
+    <aside className="w-full shrink-0 border-b border-stone-200 bg-stone-100/60 p-4 md:w-60 md:border-r md:border-b-0">
       {switcher}
       <nav className="mt-4 flex gap-1 md:flex-col">
         {links.map((l) => (

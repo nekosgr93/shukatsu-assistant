@@ -10,7 +10,7 @@ import { getOwnedWorkspace } from '@/lib/workspaces/queries';
 import { ja } from '@/messages/ja';
 import { ArchiveToggle, WorkspaceInfoForm } from './workspace-settings-forms';
 
-export default async function WorkspaceSettingsPage({ params }: PageProps<'/w/[workspaceId]/settings'>) {
+export default async function WorkspaceSettingsPage({ params }: PageProps<'/workspaces/[workspaceId]/settings'>) {
   const { workspaceId } = await params;
   const ws = await getOwnedWorkspace(workspaceId);
   const archived = Boolean(ws.archived_at);
