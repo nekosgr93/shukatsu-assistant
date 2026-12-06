@@ -1,11 +1,23 @@
+import { loadApplicationsPage } from '@/lib/applications/queries';
 import { ja } from '@/messages/ja';
+import { ApplicationsView } from './applications-view';
 
-/** 應募列表：下一份計畫實作。 */
-export default function ApplicationsPage() {
+/** 應募一覽：資料在 server 讀好，之後的編輯都在 client 端樂觀更新。 */
+export default async function ApplicationsPage({ params }: PageProps<'/workspaces/[workspaceId]/applications'>) {
+  const { workspaceId } = await params;
+  const { workspace, applications, options, view, timezone } = await loadApplicationsPage(workspaceId);
+
   return (
-    <div>
+    <div className="space-y-4">
       <h1 className="text-xl font-semibold">{ja.nav.applications}</h1>
-      <p className="mt-4 text-sm text-stone-500">{ja.placeholder.comingSoon}</p>
+      <ApplicationsView
+        workspaceId={workspace.id}
+        readOnly={Boolean(workspace.archivedAt)}
+        options={options}
+        initialRows={applications}
+        initialView={view}
+        timezone={timezone}
+      />
     </div>
   );
 }

@@ -1,0 +1,205 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Notice } from '@/components/ui';
+import {
+  changeStatus,
+  createApplication,
+  updateApplication,
+  type RowResult,
+  type RowsResult,
+} from '@/lib/applications/actions';
+import type { ColumnId } from '@/lib/applications/constants';
+import type { ApplicationPatch, ViewState } from '@/lib/applications/schemas';
+import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
+import { ja } from '@/messages/ja';
+import { ApplicationsTable, type TableContext } from './applications-table';
+
+const t = ja.applications;
+
+/**
+ * 應募一覽的 client 端狀態：資料、檢視（篩選、排序、欄位）、選取、側欄。
+ * 編輯一律樂觀更新：先改畫面再呼叫 server action；成功用回傳的資料取代，失敗還原成最後一次確認的值。
+ */
+export function ApplicationsView({
+  workspaceId,
+  readOnly,
+  options,
+  initialRows,
+  initialView,
+  timezone,
+}: {
+  workspaceId: string;
+  readOnly: boolean;
+  options: StatusOption[];
+  initialRows: ApplicationRow[];
+  initialView: ViewState;
+  timezone: string;
+}) {
+  const [rows, setRows] = useState(initialRows);
+  const [view, setView] = useState(initialView);
+  const [error, setError] = useState<string | null>(null);
+
+  // server 確認過的最新資料，與每列進行中的請求序號（只有最後一個請求的結果會套用到畫面）。
+  const confirmed = useRef(new Map(initialRows.map((r) => [r.id, r])));
+  const seq = useRef(new Map<string, number>());
+
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(() => setError(null), 6000);
+    return () => clearTimeout(timer);
+  }, [error]);
+
+  /** 以 server 回傳的資料取代對應的列（新的列會加到最後）。 */
+  const applyRows = useCallback((next: ApplicationRow[]) => {
+    for (const r of next) confirmed.current.set(r.id, r);
+    setRows((prev) => {
+      const byId = new Map(next.map((r) => [r.id, r]));
+      const merged = prev.map((r) => byId.get(r.id) ?? r);
+      const known = new Set(prev.map((r) => r.id));
+      return [...merged, ...next.filter((r) => !known.has(r.id))];
+    });
+  }, []);
+
+  const mutate = useCallback(
+    async (ids: string[], optimistic: (r: ApplicationRow) => ApplicationRow, call: () => Promise<RowResult | RowsResult>) => {
+      const mine = new Map(ids.map((id) => [id, (seq.current.get(id) ?? 0) + 1]));
+      for (const [id, n] of mine) seq.current.set(id, n);
+      const isLatest = (id: string) => seq.current.get(id) === mine.get(id);
+
+      setRows((prev) => prev.map((r) => (mine.has(r.id) ? optimistic(r) : r)));
+      const res = await call();
+
+      if (res.ok) {
+        const returned = 'rows' in res && res.rows ? res.rows : 'row' in res && res.row ? [res.row] : [];
+        for (const r of returned) confirmed.current.set(r.id, r);
+        const latest = returned.filter((r) => isLatest(r.id));
+        setRows((prev) => prev.map((r) => latest.find((x) => x.id === r.id) ?? r));
+      } else {
+        setError(res.error);
+        setRows((prev) => prev.map((r) => (mine.has(r.id) && isLatest(r.id) ? (confirmed.current.get(r.id) ?? r) : r)));
+      }
+      return res.ok;
+    },
+    [],
+  );
+
+  const onPatch = useCallback(
+    (id: string, patch: ApplicationPatch) => {
+      void mutate([id], (r) => ({ ...r, ...patch }), () => updateApplication(workspaceId, id, patch));
+    },
+    [mutate, workspaceId],
+  );
+
+  const optionById = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
+
+  const onStatus = useCallback(
+    (id: string, statusOptionId: string) => {
+      const next = optionById.get(statusOptionId);
+      void mutate(
+        [id],
+        (r) => ({ ...r, statusOptionId, stage: next?.stage ?? r.stage }),
+        () => changeStatus(workspaceId, [id], statusOptionId),
+      );
+    },
+    [mutate, optionById, workspaceId],
+  );
+
+  const ctx = useMemo<TableContext>(
+    () => ({ options, timezone, readOnly, workspaceId, onPatch, onStatus }),
+    [options, timezone, readOnly, workspaceId, onPatch, onStatus],
+  );
+
+  return (
+    <div className="space-y-4">
+      {error && (
+        <div className="flex items-start gap-2">
+          <div className="flex-1">
+            <Notice tone="error">{error}</Notice>
+          </div>
+          <button type="button" className="px-2 py-2 text-sm text-stone-500" onClick={() => setError(null)}>
+            {t.dismiss}
+          </button>
+        </div>
+      )}
+
+      <ApplicationsTable
+        rows={rows}
+        ctx={ctx}
+        hidden={view.columns.hidden}
+        widths={view.columns.widths}
+        onWidthsChange={(widths) => setView((v) => ({ ...v, columns: { ...v.columns, widths } }))}
+        sorting={view.sort}
+        onSortingChange={(sort) => setView((v) => ({ ...v, sort: sort as { id: ColumnId; desc: boolean }[] }))}
+        footer={
+          readOnly ? null : (
+            <NewRow
+              onCreate={async (company) => {
+                const res = await createApplication(workspaceId, { company });
+                if (res.ok && res.row) applyRows([res.row]);
+                else if (!res.ok) setError(res.error);
+                return res.ok;
+              }}
+            />
+          )
+        }
+      />
+      {rows.length === 0 && <p className="text-sm text-stone-500">{t.empty}</p>}
+    </div>
+  );
+}
+
+/** 列表最下方的「＋ 新規」：輸入会社名後 Enter 新增，空白就取消。 */
+function NewRow({ onCreate }: { onCreate: (company: string) => Promise<boolean> }) {
+  const [adding, setAdding] = useState(false);
+  const [value, setValue] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  if (!adding) {
+    return (
+      <button
+        type="button"
+        className="w-full px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-50 hover:text-stone-800"
+        onClick={() => setAdding(true)}
+      >
+        {t.addNew}
+      </button>
+    );
+  }
+
+  return (
+    <form
+      className="px-2 py-1.5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const company = value.trim();
+        if (!company) {
+          setAdding(false);
+          return;
+        }
+        setBusy(true);
+        const ok = await onCreate(company);
+        setBusy(false);
+        if (ok) setValue('');
+      }}
+    >
+      <input
+        autoFocus
+        aria-label={ja.applications.columns.company}
+        placeholder={t.newCompanyPlaceholder}
+        value={value}
+        disabled={busy}
+        maxLength={200}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => !value.trim() && setAdding(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            setValue('');
+            setAdding(false);
+          }
+        }}
+        className="block w-72 rounded border border-stone-400 bg-white px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300"
+      />
+    </form>
+  );
+}

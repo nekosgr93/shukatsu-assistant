@@ -244,19 +244,20 @@ git commit -m "feat(settings): edit status options with reassignment on delete"
 - Consumes: `loadApplicationsPage`、actions（Task 2）、`Badge`（Task 3）
 - Produces:
   - `ApplicationsView` 管理 `rows: ApplicationRow[]`、`viewState: ViewState`、`selectedIds: Set<string>`；提供 `applyRows(rows)`（以 server 回傳的資料取代對應的列）給後續 task。
-  - `formatDate(iso: string, timeZone: string): string` → `2026/09/12`
+  - `formatDate(iso: string, timeZone: string): string` → `2026/09/12`（`src/lib/applications/format.ts`，可吃 Postgres 的 `2026-12-06 07:58:59+00` 格式；另有 `formatDay`、`formatDateTime`、`toLocalDate`）
+  - 實際裝到的是 TanStack Table **v9**（API 與 v8 不同：`useTable` + `tableFeatures`）。
 
-- [ ] **Step 1: 安裝 TanStack Table**
+- [x] **Step 1: 安裝 TanStack Table**
 
 ```bash
 pnpm add @tanstack/react-table
 ```
 
-- [ ] **Step 2: page 與表格**
+- [x] **Step 2: page 與表格**
 
 `page.tsx` 呼叫 `loadApplicationsPage`，把資料交給 `ApplicationsView`。欄位依 `ColumnId` 順序；`DEFAULT_HIDDEN_COLUMNS` 預設隱藏；文字換行、列高依內容；欄寬可拖曳調整（TanStack 的 column sizing）。
 
-- [ ] **Step 3: 儲存格**
+- [x] **Step 3: 儲存格**
 
 - 会社：📄 圖示＋粗體文字，點擊開側欄（Task 7 才接上，這裡先放 `?app=<id>` 連結）。
 - 職種：`jobUrl` 是 http/https 時渲染成 `<a target="_blank" rel="noopener noreferrer">`，否則一般文字。
@@ -266,15 +267,19 @@ pnpm add @tanstack/react-table
 - 樂觀更新：先改畫面，呼叫 action；成功用回傳的 row 取代（拿到新的 `updatedAt`），失敗還原並顯示錯誤。同一格連續編輯時，以最後一次的結果為準。
 - 封存的 workspace：所有儲存格唯讀，不顯示「＋ 新規」。
 
-- [ ] **Step 4: 新增**
+- [x] **Step 4: 新增**
 
 列表最下方「＋ 新規」：插入一列、會社欄進入編輯；輸入後 Enter 呼叫 `createApplication`；空白就取消。
+
+實作差異：不是在表格裡插一列假資料，而是表格底部出現会社名輸入框；Enter 建立後輸入框保留，可連續新增。
 
 - [ ] **Step 5: 確認**
 
 瀏覽器：各欄位編輯後重新整理仍保留；進捗連改兩次，畫面與紀錄一致；停掉 Supabase 後編輯會還原並顯示錯誤；`jobUrl` 填 `javascript:alert(1)` 被拒絕；封存的 workspace 沒有任何可編輯的控制項。`pnpm build && pnpm exec tsc --noEmit && pnpm lint`。
 
-- [ ] **Step 6: Commit**
+狀態：build、tsc、lint 通過；新增、各欄位更新、`javascript:` 被拒、進捗連改兩次（列與紀錄一致）、頁面渲染（連結、Badge、預設隱藏欄）、封存頁沒有任何可編輯控制項，都已用腳本確認（10 項）。**瀏覽器實際操作（含停掉 Supabase 後的還原、同一格連續編輯以最後一次為準）還沒做。**
+
+- [x] **Step 6: Commit**
 
 ```bash
 git add -A

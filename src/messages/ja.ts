@@ -142,6 +142,11 @@ export const ja = {
     optionNotFound: 'この進捗は削除されています。画面を再読み込みしてください。',
     tooMany: '一度に操作できるのは 500 件までです。',
     nothingSelected: '応募が選択されていません。',
+    addNew: '＋ 新規',
+    newCompanyPlaceholder: '会社名を入力して Enter',
+    empty: 'まだ応募がありません。「＋ 新規」から追加してください。',
+    noMatches: '条件に一致する応募がありません。',
+    dismiss: '閉じる',
   },
 
   statusOptions: {
