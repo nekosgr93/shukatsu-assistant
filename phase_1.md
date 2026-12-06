@@ -188,19 +188,20 @@ URL 抓取和步驟 3 的欄位抽取在背景工作中執行（PDF 的文字擷
 
 ## 8. 畫面一覽
 
-登入後的畫面都有左側導覽：workspace 切換、應募列表、行事曆、workspace 設定；右上角是個人選單。
+登入後的畫面都有頂部橫條（App 名稱、右上角個人選單）；workspace 內的畫面另有左側導覽：workspace 切換、首頁、應募列表、行事曆、workspace 設定。
 
 | 畫面 | 路徑 | 內容 |
 | --- | --- | --- |
 | 登入、註冊 | /login、/signup | Email＋密碼、Google 登入 |
 | 密碼重設 | /reset-password | 寄送重設連結、設定新密碼 |
 | 建立 workspace | /workspaces/new | 名稱、開始日、備註；第一次登入時自動導向這裡 |
-| 應募列表 | /w/\[workspaceId\] | 上方 4 張統計卡片、篩選列、應募表格；登入後的預設畫面 |
-| 應募詳細側欄 | /w/\[workspaceId\]?app=\[applicationId\] | 從右側滑出：全部欄位、面試清單、這筆應募的進捗變更紀錄、求人原文 |
+| 首頁 | /workspaces/\[workspaceId\] | 提醒：今天起未來 7 天的面試，依日期分組（今天、明天、之後），點擊開啟該筆應募的詳細側欄；登入後的預設畫面 |
+| 應募列表 | /workspaces/\[workspaceId\]/applications | 上方 4 張統計卡片、篩選列、應募表格 |
+| 應募詳細側欄 | /workspaces/\[workspaceId\]/applications?app=\[applicationId\] | 從右側滑出：全部欄位、面試清單、這筆應募的進捗變更紀錄、求人原文。首頁、行事曆、彙整信裡的應募連結都導到這裡 |
 | 匯入職缺 | 列表上的對話框 | URL 或 PDF → 處理中 → 預覽與修改 → 新增 |
 | 匯入 CSV | 列表上的對話框 | 上傳 CSV → 欄位對應 → 值的對應 → 預覽 → 匯入 |
-| 行事曆 | /w/\[workspaceId\]/calendar | 月／週檢視、未來 14 天清單、新增面試 |
-| Workspace 設定 | /w/\[workspaceId\]/settings | 名稱、開始日、備註、進捗選項、封存、刪除 |
+| 行事曆 | /workspaces/\[workspaceId\]/calendar | 月／週檢視、未來 14 天清單、新增面試 |
+| Workspace 設定 | /workspaces/\[workspaceId\]/settings | 名稱、開始日、備註、進捗選項、封存、刪除 |
 | 個人設定 | /settings | 顯示名稱、提醒 Email、時區、彙整信設定、刪除帳號 |
 
 ## 9. 系統架構

@@ -93,6 +93,7 @@ export const ja = {
   },
 
   nav: {
+    home: 'ホーム',
     applications: '応募一覧',
     calendar: 'カレンダー',
     workspaceSettings: 'ワークスペース設定',

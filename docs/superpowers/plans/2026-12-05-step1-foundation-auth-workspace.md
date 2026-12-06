@@ -71,7 +71,8 @@ src/app/auth/error/page.tsx
 src/app/(app)/layout.tsx                                # 登入後共用外框：頂部橫條（App 名稱＋個人選單）
 src/app/(app)/workspaces/new/page.tsx
 src/app/(app)/workspaces/[workspaceId]/layout.tsx       # 左側導覽＋封存橫幅
-src/app/(app)/workspaces/[workspaceId]/page.tsx         # 應募列表（本計畫先放空白狀態）
+src/app/(app)/workspaces/[workspaceId]/page.tsx         # 首頁：提醒（本計畫先放空白狀態）
+src/app/(app)/workspaces/[workspaceId]/applications/page.tsx # 應募列表（本計畫先放空白狀態）
 src/app/(app)/workspaces/[workspaceId]/calendar/page.tsx # 行事曆（本計畫先放空白狀態）
 src/app/(app)/workspaces/[workspaceId]/settings/page.tsx
 src/app/(app)/settings/page.tsx
@@ -296,9 +297,9 @@ git commit -m "feat(auth): signup with verification, login, logout, password res
 - `app/page.tsx`：`requireUser()` → `listWorkspaces()` → `redirect(pickLandingPath(...))`。
 - `workspaces/new/page.tsx`：開始日預設為今天（Asia/Tokyo）。
 - `(app)/layout.tsx`：`/settings`、`/workspaces/new` 和 workspace 內頁面共用的頂部橫條，左邊 App 名稱連回首頁，右邊個人選單有「個人設定」和「ログアウト」。
-- `workspaces/[workspaceId]/layout.tsx`：`getOwnedWorkspace()`；左側導覽有 workspace 下拉選單、「応募一覧」「カレンダー」「ワークスペース設定」。封存時在內容區頂端顯示 `ja.workspace.archivedBanner`。
+- `workspaces/[workspaceId]/layout.tsx`：`getOwnedWorkspace()`；左側導覽有 workspace 下拉選單、「ホーム」「応募一覧」「カレンダー」「ワークスペース設定」。封存時在內容區頂端顯示 `ja.workspace.archivedBanner`。
 - 下拉選單分兩組：未封存的在上面，封存的在 `ja.workspace.archivedGroup` 底下；最下面有「＋ 新しいワークスペース」連到 `/workspaces/new`。
-- 應募列表頁與行事曆頁本計畫只顯示空白狀態文字（`ja.placeholder.comingSoon`）。
+- 首頁、應募列表頁與行事曆頁本計畫只顯示空白狀態文字（`ja.placeholder.comingSoon`）。
 
 - [ ] **Step 2: 確認**
 
