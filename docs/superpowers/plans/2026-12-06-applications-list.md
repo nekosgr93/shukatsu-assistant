@@ -124,7 +124,7 @@ git commit -m "feat(db): applications, status_changes, saved_views with RLS"
 ### Task 2: 商業規則與 server actions
 
 **Files:**
-- Create: `src/lib/applications/{constants,schemas,rules,queries,actions}.ts`
+- Create: `src/lib/applications/{constants,schemas,types,rules,queries,actions}.ts`
 - Modify: `src/messages/ja.ts`
 
 **Interfaces:**
@@ -139,13 +139,16 @@ git commit -m "feat(db): applications, status_changes, saved_views with RLS"
   - `type ApplicationRow = { id; company; jobTitle; industry; priority: Priority; statusOptionId; stage: number; memo; jobUrl; appliedOn: string | null; location; salary; channel; updatedAt: string; sourceType }`（日期為 ISO 字串，方便傳給 client）
   - `type StatusOption = { id; label; stage: number | null; color; sortOrder }`
   - `type ApplicationPatch`：`ApplicationRow` 中可編輯欄位的 partial（不含 `statusOptionId`、`stage`、`updatedAt`）
-  - `applyStatusChange(tx: DbTx, app: { id; statusOptionId; stage; appliedOn }, next: StatusOption, today: string): Promise<{ stage: number; appliedOn: string | null }>`（`rules.ts`）：
+  - `applyStatusChange(tx: DbTx, app: { id; statusOptionId; stage; appliedOn }, next: StatusOption, today: string, fromLabel?: string): Promise<{ stage: number; appliedOn: string | null }>`（`rules.ts`；`fromLabel` 可由呼叫端先查好，批次時省去逐筆查詢）：
+    - 改成同一個選項時什麼都不做（不寫紀錄、不更新）
     - 新 stage = `next.stage ?? app.stage`
     - `next.id !== app.statusOptionId` 時寫一筆 `status_changes`（舊選項的 label → 新選項的 label）
     - `app.appliedOn` 為 null 且新 stage ≥ 1 → `appliedOn = today`
     - update 應募的 `status_option_id`、`stage`、`applied_on`
   - `loadApplicationsPage(workspaceId): Promise<{ workspace; applications: ApplicationRow[]; options: StatusOption[]; view: ViewState | null; timezone: string }>`
-  - `getApplicationHistory(workspaceId, applicationId): Promise<{ fromLabel: string | null; toLabel: string; changedAt: string }[]>`（新的在前）
+  - `getApplicationHistory(workspaceId, applicationId): Promise<StatusChange[]>`（新的在前，server-only）；client 用的 server action 是 `fetchStatusHistory(workspaceId, applicationId)`
+  - `ApplicationRow`、`StatusOption`、`StatusChange` 型別放在 `types.ts`（client 也能 import）
+  - `viewStateSchema`、`parseViewState`、`DEFAULT_VIEW`、`ViewState` 在這個 task 就放進 `schemas.ts`（`loadApplicationsPage` 需要），Task 5 只做畫面與 `saveView`
   - server actions（皆回傳 `ActionResult & { row?: ApplicationRow }`）：
     - `createApplication(workspaceId, input: { company: string }): …`
     - `updateApplication(workspaceId, applicationId, patch: ApplicationPatch): …`
@@ -153,22 +156,22 @@ git commit -m "feat(db): applications, status_changes, saved_views with RLS"
     - `setPriority(workspaceId, applicationIds: string[], priority): ActionResult & { rows?: ApplicationRow[] }`
     - `deleteApplications(workspaceId, applicationIds: string[]): ActionResult`
 
-- [ ] **Step 1: constants、schemas**
+- [x] **Step 1: constants、schemas**
 
 `schemas.ts`：`applicationPatchSchema`（每個欄位 trim、長度上限照 `TEXT_LIMITS`；`company` trim 後至少 1 字；`jobUrl` 為空字串或 `new URL()` 解析成功且 protocol 為 `http:`／`https:`；`appliedOn` 為 `z.iso.date()` 或 null；`priority` 為三者之一）。`ids` 陣列：1–500 個 uuid。
 
-- [ ] **Step 2: `rules.ts`、`queries.ts`**
+- [x] **Step 2: `rules.ts`、`queries.ts`**
 
 `loadApplicationsPage` 在一個 `withUser` 裡查四樣東西；選項依 `sort_order` 排序；應募依 `created_at` 排序（畫面排序由 client 決定）。
 
-- [ ] **Step 3: `actions.ts`**
+- [x] **Step 3: `actions.ts`**
 
 每個 action：`withUser` → `getOwnedWorkspace(workspaceId)` → `ensureWritable` → 驗證輸入 → 查出的應募必須屬於這個 workspace（`where workspace_id = ? and id in (?)`，筆數不符就回傳 `ja.applications.notFound`）。
 - `createApplication`：進捗用 `sort_order` 最小的選項；stage = 該選項 stage ?? 0；`applied_on` 在 stage ≥ 1 時填今天（使用者時區）。不寫變更紀錄。
 - `changeStatus`：選項必須屬於這個 workspace，否則回傳 `ja.applications.optionNotFound`；每筆應募呼叫 `applyStatusChange`。
 - 成功後 `revalidatePath('/workspaces/' + workspaceId, 'layout')`。
 
-- [ ] **Step 4: 確認**（scratchpad 腳本直接呼叫 `rules`／以 claims 在交易裡操作，或透過頁面）
+- [x] **Step 4: 確認**（scratchpad 腳本直接呼叫 `rules`／以 claims 在交易裡操作，或透過頁面）
 
 - 書類審査中 → 一次面接：stage 2，紀錄一筆，applied_on 填今天。
 - 二次面接 → 選考辞退：stage 維持 2，紀錄一筆。
@@ -179,7 +182,9 @@ git commit -m "feat(db): applications, status_changes, saved_views with RLS"
 - `jobUrl: 'javascript:alert(1)'` → 驗證錯誤。
 - `pnpm exec tsc --noEmit && pnpm lint` 沒有錯誤。
 
-- [ ] **Step 5: Commit**
+結果：用 `Next-Action` header 直接呼叫真正的 server action，23 項全部通過（另含批次改順位與進捗、刪除含別人的應募時整批不刪、歷史新的在前、未知欄位被拒）。
+
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A

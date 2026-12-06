@@ -119,6 +119,31 @@ export const ja = {
     deleteMismatch: '確認テキストが一致しません。',
   },
 
+  applications: {
+    columns: {
+      company: '会社',
+      jobTitle: '職種',
+      industry: '業界',
+      priority: '順位',
+      status: '進捗',
+      updatedAt: '更新日',
+      memo: 'メモ',
+      jobUrl: '求人 URL',
+      appliedOn: '応募日',
+      location: '勤務地',
+      salary: '年収',
+      channel: '応募経路',
+    },
+    companyRequired: '会社名を入力してください。',
+    tooLong: (field: string, max: number) => `${field}は ${max} 文字以内で入力してください。`,
+    invalidUrl: '求人 URL は http:// または https:// で始まる URL を入力してください。',
+    invalidDate: '日付の形式が正しくありません。',
+    notFound: '応募が見つかりません。画面を再読み込みしてください。',
+    optionNotFound: 'この進捗は削除されています。画面を再読み込みしてください。',
+    tooMany: '一度に操作できるのは 500 件までです。',
+    nothingSelected: '応募が選択されていません。',
+  },
+
   placeholder: {
     comingSoon: 'この画面は準備中です。',
   },
