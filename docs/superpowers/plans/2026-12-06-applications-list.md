@@ -291,7 +291,7 @@ git commit -m "feat(applications): table with inline editing"
 ### Task 5: 統計卡片、篩選、排序、搜尋、儲存檢視
 
 **Files:**
-- Create: `applications/{stats-cards,toolbar}.tsx`、`src/lib/applications/view-actions.ts`
+- Create: `applications/{stats-cards,toolbar}.tsx`、`src/lib/applications/view-actions.ts`、`src/lib/applications/view.ts`（`computeStats`、`filterRows`、`viewKey` 等純函式）
 - Modify: `src/lib/applications/schemas.ts`、`applications-view.tsx`、`applications-table.tsx`、`src/messages/ja.ts`
 
 **Interfaces:**
@@ -316,16 +316,17 @@ type ViewState = {
   - `parseViewState(raw: unknown, options: StatusOption[]): ViewState`：不合法就回傳預設值；移除不存在的選項 id 和欄位 id。
   - `saveView(workspaceId, view: ViewState): Promise<ActionResult>`（upsert `saved_views`；封存時拒絕）
   - `computeStats(rows): { total; interview; final; offer }`（stage ≥1、≥2、≥3、=4）
+  - 實作差異：`ViewState`／`parseViewState` 在 Task 2 已做好，這裡沒有改 `schemas.ts`；`parseViewState` 的第二個參數是選項 id 陣列。
 
-- [ ] **Step 1: 統計卡片**
+- [x] **Step 1: 統計卡片**
 
 4 張卡片：総応募数、面接獲得数、最終面接数、内定数。後三張下方小字顯示佔総応募数的百分比（四捨五入到整數）；総応募数為 0 時顯示「—」。數字永遠是整個 workspace（不受篩選影響）。點卡片設定 `filters.minStage`（総応募数 = 1），標籤文字「応募済以上」「面接以上」「最終面接以上」「内定」。
 
-- [ ] **Step 2: 篩選與搜尋**
+- [x] **Step 2: 篩選與搜尋**
 
 「＋ Filter」選欄位（進捗、順位、業界、更新日）後再選值；同欄位多值為 OR，不同欄位為 AND；啟用中的條件顯示成可移除的標籤，例如「進捗: 未応募, 書類審査不合格」。業界的候選值取自現有資料的不重複值。搜尋框比對会社、職種、メモ（不分大小寫，含部分比對），不存進檢視。
 
-- [ ] **Step 3: 排序、欄位設定、Save／Reset**
+- [x] **Step 3: 排序、欄位設定、Save／Reset**
 
 點欄位標題切換 升冪 → 降冪 → 無；進捗依選項的 `sort_order` 排序，順位依 高 > 普通 > 低。「⚙」列出所有欄位的顯示開關。Save 呼叫 `saveView`；Reset 回到上次儲存的檢視（沒有就回到預設）。有未儲存的變更時 Save 按鈕才可按。封存的 workspace 不顯示 Save。
 
@@ -333,7 +334,11 @@ type ViewState = {
 
 瀏覽器：phase_1.md 第 12 節的統計情境（「面接不合格」算進面試獲得數；「二次面接 → 選考辞退」仍算面試獲得數）；篩選組合、排序、搜尋；Save 後重新整理仍保留、Reset 可清除；用腳本把 `saved_views.filters` 改成含不存在的選項 id 和亂寫的 JSON，頁面仍能打開並回到可用狀態。`pnpm build && pnpm exec tsc --noEmit && pnpm lint`。
 
-- [ ] **Step 5: Commit**
+狀態：build、tsc、lint 通過。統計情境（面接不合格、二次面接→選考辞退、CSV 寫入的面接不合格、未応募不算）、篩選組合、搜尋、更新日區間、Save（新增與覆寫）、重新整理後套用、壞掉的 saved_views 仍能打開、封存時拒絕且不顯示 Save，都已用腳本確認（15 項）。**瀏覽器實際點擊（Filter 面板、排序切換、⚙、Reset）還沒做。**
+
+其他決定：会社欄不能隱藏；統計卡片的篩選以「段階: 面接以上」標籤顯示，可單獨移除；再點同一張卡片會取消。
+
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A

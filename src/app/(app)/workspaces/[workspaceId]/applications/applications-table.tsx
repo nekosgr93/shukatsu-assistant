@@ -14,7 +14,7 @@ import {
   type SortingState,
 } from '@tanstack/react-table';
 import Link from 'next/link';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { COLUMN_IDS, PRIORITIES, TEXT_LIMITS, type ColumnId } from '@/lib/applications/constants';
 import { formatDate, formatDay } from '@/lib/applications/format';
 import type { ApplicationPatch } from '@/lib/applications/schemas';
@@ -256,22 +256,24 @@ export function ApplicationsTable({
     () => Object.fromEntries(COLUMN_IDS.map((id) => [id, !hidden.includes(id)])),
     [hidden],
   );
-  const [sizing, setSizing] = useState<ColumnSizingState>(widths as ColumnSizingState);
 
   const table = useTable({
     features,
     columns,
     data: rows,
     getRowId: (r) => r.id,
-    state: { columnVisibility, columnSizing: sizing, sorting },
+    state: { columnVisibility, columnSizing: widths as ColumnSizingState, sorting },
     onColumnVisibilityChange: () => {},
     onColumnSizingChange: (updater) => {
-      const next = typeof updater === 'function' ? updater(sizing) : updater;
-      setSizing(next);
-      onWidthsChange(next as Partial<Record<ColumnId, number>>);
+      const next = typeof updater === 'function' ? updater(widths as ColumnSizingState) : updater;
+      // 存檔的範圍是 60〜1200 的整數
+      onWidthsChange(
+        Object.fromEntries(Object.entries(next).map(([k, w]) => [k, Math.min(1200, Math.max(60, Math.round(w)))])),
+      );
     },
     onSortingChange: (updater) => onSortingChange(typeof updater === 'function' ? updater(sorting) : updater),
     columnResizeMode: 'onChange',
+    defaultColumn: { minSize: 60, maxSize: 1200 },
     // 點欄位標題：升冪 → 降冪 → 不排序（phase_1.md 第 3 節）
     sortDescFirst: false,
     enableSortingRemoval: true,

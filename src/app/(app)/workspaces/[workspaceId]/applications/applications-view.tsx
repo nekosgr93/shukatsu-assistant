@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Notice } from '@/components/ui';
 import {
   changeStatus,
@@ -11,9 +11,13 @@ import {
 } from '@/lib/applications/actions';
 import type { ColumnId } from '@/lib/applications/constants';
 import type { ApplicationPatch, ViewState } from '@/lib/applications/schemas';
+import { computeStats, filterRows, viewKey } from '@/lib/applications/view';
+import { saveView } from '@/lib/applications/view-actions';
 import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
 import { ApplicationsTable, type TableContext } from './applications-table';
+import { StatsCards } from './stats-cards';
+import { Toolbar } from './toolbar';
 
 const t = ja.applications;
 
@@ -38,7 +42,12 @@ export function ApplicationsView({
 }) {
   const [rows, setRows] = useState(initialRows);
   const [view, setView] = useState(initialView);
+  // 上次儲存的檢視（Reset 回到這裡；與目前不同時 Save 才能按）
+  const [savedView, setSavedView] = useState(initialView);
+  const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [saving, startSaving] = useTransition();
 
   // server 確認過的最新資料，與每列進行中的請求序號（只有最後一個請求的結果會套用到畫面）。
   const confirmed = useRef(new Map(initialRows.map((r) => [r.id, r])));
@@ -49,6 +58,11 @@ export function ApplicationsView({
     const timer = setTimeout(() => setError(null), 6000);
     return () => clearTimeout(timer);
   }, [error]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   /** 以 server 回傳的資料取代對應的列（新的列會加到最後）。 */
   const applyRows = useCallback((next: ApplicationRow[]) => {
@@ -105,6 +119,23 @@ export function ApplicationsView({
     [mutate, optionById, workspaceId],
   );
 
+  const stats = useMemo(() => computeStats(rows), [rows]);
+  const shown = useMemo(() => filterRows(rows, view.filters, search, timezone), [rows, view.filters, search, timezone]);
+  const industries = useMemo(
+    () => [...new Set(rows.map((r) => r.industry).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja')),
+    [rows],
+  );
+  const dirty = viewKey(view) !== viewKey(savedView);
+
+  const onSave = () =>
+    startSaving(async () => {
+      const res = await saveView(workspaceId, view);
+      if (res.ok) {
+        setSavedView(view);
+        setNotice(t.viewSaved);
+      } else setError(res.error);
+    });
+
   const ctx = useMemo<TableContext>(
     () => ({ options, timezone, readOnly, workspaceId, onPatch, onStatus }),
     [options, timezone, readOnly, workspaceId, onPatch, onStatus],
@@ -112,6 +143,30 @@ export function ApplicationsView({
 
   return (
     <div className="space-y-4">
+      <StatsCards
+        stats={stats}
+        minStage={view.filters.minStage}
+        onSelect={(minStage) => setView((v) => ({ ...v, filters: { ...v.filters, minStage } }))}
+      />
+
+      <Toolbar
+        filters={view.filters}
+        onFiltersChange={(filters) => setView((v) => ({ ...v, filters }))}
+        search={search}
+        onSearchChange={setSearch}
+        options={options}
+        industries={industries}
+        hidden={view.columns.hidden}
+        onHiddenChange={(hidden) => setView((v) => ({ ...v, columns: { ...v.columns, hidden } }))}
+        dirty={dirty}
+        readOnly={readOnly}
+        saving={saving}
+        onSave={onSave}
+        onReset={() => setView(savedView)}
+        count={t.count(shown.length, rows.length)}
+      />
+
+      {notice && <Notice tone="success">{notice}</Notice>}
       {error && (
         <div className="flex items-start gap-2">
           <div className="flex-1">
@@ -124,7 +179,7 @@ export function ApplicationsView({
       )}
 
       <ApplicationsTable
-        rows={rows}
+        rows={shown}
         ctx={ctx}
         hidden={view.columns.hidden}
         widths={view.columns.widths}
@@ -144,7 +199,11 @@ export function ApplicationsView({
           )
         }
       />
-      {rows.length === 0 && <p className="text-sm text-stone-500">{t.empty}</p>}
+      {rows.length === 0 ? (
+        <p className="text-sm text-stone-500">{t.empty}</p>
+      ) : (
+        shown.length === 0 && <p className="text-sm text-stone-500">{t.noMatches}</p>
+      )}
     </div>
   );
 }
