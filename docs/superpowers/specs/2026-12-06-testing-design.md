@@ -34,7 +34,7 @@
 
 ## 架構
 
-**工具**：Vitest（Next 16 文件推薦的工具之一）、`vite-tsconfig-paths`（解析 `@/`）；元件測試另用 jsdom、`@testing-library/react`、`@testing-library/user-event`、`@vitejs/plugin-react`。
+**工具**：Vitest（Next 16 文件推薦的工具之一）（`@/` 用 Vite 內建的 tsconfig paths 解析）；元件測試另用 jsdom、`@testing-library/react`、`@testing-library/user-event`、`@vitejs/plugin-react`。
 
 **三個 Vitest project**
 
