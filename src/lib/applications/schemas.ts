@@ -12,7 +12,7 @@ import {
 
 const col = ja.applications.columns;
 
-function text(field: keyof typeof TEXT_LIMITS) {
+export function text(field: keyof typeof TEXT_LIMITS) {
   const max = TEXT_LIMITS[field];
   return z
     .string()
@@ -21,7 +21,7 @@ function text(field: keyof typeof TEXT_LIMITS) {
 }
 
 /** 求人 URL：空字串，或 http/https 的 URL（javascript: 等一律拒絕）。 */
-const jobUrl = text('jobUrl').refine(
+export const jobUrl = text('jobUrl').refine(
   (v) => {
     if (v === '') return true;
     try {
