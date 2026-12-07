@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { importApplications } from '@/lib/csv-import/actions';
 import type { ImportPayload, ImportRow } from '@/lib/csv-import/types';
 import { ja } from '@/messages/ja';
@@ -134,14 +134,50 @@ describe('importApplications', () => {
 
   it('rejects 301 rows and bad values', async () => {
     const many = await importApplications(ws.id, payload({ rows: Array.from({ length: 301 }, () => row()) }));
-    expect(many.ok).toBe(false);
+    expect(many).toEqual({ ok: false, error: ja.csvImport.tooManyRows(301) });
     const url = await importApplications(ws.id, payload({ rows: [row({ jobUrl: 'javascript:x' })] }));
     expect(url).toEqual({ ok: false, error: ja.applications.invalidUrl });
     const key = await importApplications(ws.id, payload({ rows: [row({ status: { newKey: 'nope' } })] }));
-    expect(key.ok).toBe(false);
+    expect(key).toEqual({ ok: false, error: ja.common.unexpectedError });
     const blank = await importApplications(ws.id, payload({ rows: [row({ company: '  ' })] }));
     expect(blank).toEqual({ ok: false, error: ja.applications.companyRequired });
     expect((await counts()).applications).toBe(0);
+  });
+
+  it('rolls back new options when a later write fails inside the transaction', async () => {
+    // zod 會先擋下資料庫不接受的值，所以用測試專用的 trigger 讓應募的 insert 在新選項寫入之後才失敗
+    await admin.unsafe(`
+      create or replace function public.test_fail_csv_import() returns trigger language plpgsql as $$
+      begin
+        if new.company = '__rollback__' then raise exception 'forced failure'; end if;
+        return new;
+      end $$;
+      create trigger test_fail_csv_import before insert on public.applications
+        for each row execute function public.test_fail_csv_import();
+    `);
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const before = await counts();
+      const res = await importApplications(
+        ws.id,
+        payload({
+          newOptions: [{ key: 'n1', label: 'ロールバック確認', stage: 1, color: 'gray' }],
+          rows: [row({ company: 'A社', status: { newKey: 'n1' } }), row({ company: '__rollback__' })],
+        }),
+      );
+      expect(res).toEqual({ ok: false, error: ja.common.unexpectedError });
+      expect(await counts()).toEqual(before);
+      const [h] = await admin`
+        select count(*)::int as n from status_changes sc
+        join applications a on a.id = sc.application_id where a.workspace_id = ${ws.id}`;
+      expect(h.n).toBe(0);
+    } finally {
+      quiet.mockRestore();
+      await admin.unsafe(`
+        drop trigger if exists test_fail_csv_import on public.applications;
+        drop function if exists public.test_fail_csv_import();
+      `);
+    }
   });
 
   it('is rejected in an archived workspace', async () => {

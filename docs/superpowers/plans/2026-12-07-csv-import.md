@@ -347,3 +347,5 @@ it('is rejected in an archived workspace', async () => { /* admin 設 archived_a
 - [x] **Step 5: Commit** `feat(csv-import): import dialog in the applications toolbar`
 
 實作差異：Step 4 的手動確認交給使用者（使用者自己開 dev server 做人工確認）；controller 跑了 `pnpm build` 確認可以編譯。第 2 步的面板拆到 `import-mapping-step.tsx`。結果摘要以關閉對話框後的列表通知顯示，不在對話框內。
+
+全分支審查後補充：`tests/db/csv-import.test.ts` 加上「交易中途失敗」的測試（測試專用 trigger 讓應募 insert 在新選項寫入後失敗，確認新選項、應募、變更紀錄都不留下；把新選項改成在交易外寫入時這個測試會失敗）；301 列與未知 newKey 的測試改成檢查錯誤訊息。使用者已在瀏覽器手動確認匯入流程。
