@@ -256,6 +256,10 @@ export const ja = {
     },
     missingTarget: (t: string) => `「${t}」に対応する列を選んでください。`,
     duplicateTarget: (t: string) => `「${t}」が複数の列に選ばれています。`,
+    invalidDate: '日付として読み取れません（例：2026/09/12）。',
+    labelRequired: '進捗の名前を入力してください。',
+    labelTooLong: (max: number) => `進捗の名前は ${max} 文字以内で入力してください。`,
+    labelDuplicate: (label: string) => `進捗「${label}」は既に存在します。`,
   },
 
   placeholder: {
