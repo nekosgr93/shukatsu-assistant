@@ -72,17 +72,17 @@
   ```
 - `SaveStatusOptionsInput` 也是 Task 2 action 的參數型別（從 `draft.ts` import，`actions.ts` 是 `'use server'`，只能 export async function 與型別）。
 
-- [ ] **Step 1: 寫測試** `draft.test.ts`（用 3 個選項的 fixture：未応募／書類審査中／選考辞退(stage null)）：
+- [x] **Step 1: 寫測試** `draft.test.ts`（用 3 個選項的 fixture：未応募／書類審査中／選考辞退(stage null)）：
   - `toPayload(toDraft(opts))` 等於 `{ options: opts.map(({id,label,stage,color}) => ({id,label,stage,color})), deleteIds: [] }`，且 `isDirty(toDraft(opts), opts)` 為 false。
   - 改 label 為 `' 書類選考 '` → payload 裡是 `'書類選考'`、`isDirty` true；改回 `'書類審査中 '`（只多空白）→ `isDirty` false。
   - `moveOption` 第一個往上 → 原樣；第二個往上 → 順序互換、`isDirty` true。
   - 新增一列（`{rowKey:'new-1', id:null, ...}`）→ payload 那一項沒有 `id` 這個 key（`expect(p.options.at(-1)).not.toHaveProperty('id')`）。
   - `removeOption` 新增的那列 → 從草稿消失；`removeOption` 既有的 → `deleted: true`、出現在 `deleteIds`、不在 `options`；`restoreOption` 後 `isDirty` false。
   - Review Focus 4：新增 → 移到最上 → 刪除該新增列 → `isDirty(draft, opts)` 為 false。
-- [ ] **Step 2: 跑** `pnpm vitest run src/lib/status-options/draft.test.ts` → FAIL（模組不存在）。
-- [ ] **Step 3: 實作 `draft.ts`**（純函式、回傳新陣列，不改原陣列）。
-- [ ] **Step 4: 跑同一指令** → PASS。
-- [ ] **Step 5: Commit** `feat(status-options): draft helpers for batch editing`
+- [x] **Step 2: 跑** `pnpm vitest run src/lib/status-options/draft.test.ts` → FAIL（模組不存在）。
+- [x] **Step 3: 實作 `draft.ts`**（純函式、回傳新陣列，不改原陣列）。
+- [x] **Step 4: 跑同一指令** → PASS。
+- [x] **Step 5: Commit** `feat(status-options): draft helpers for batch editing`
 
 ### Task 2: `saveStatusOptions` server action
 
