@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { ja } from '@/messages/ja';
 
-/** 左側導覽：workspace 切換＋首頁、應募列表、行事曆、workspace 設定。 */
+/** 左側導覽：workspace 切換＋首頁、應募列表、行事曆、進捗選項、workspace 設定。 */
 export function Sidebar({ workspaceId, switcher }: { workspaceId: string; switcher: ReactNode }) {
   const pathname = usePathname();
   const base = `/workspaces/${workspaceId}`;
@@ -13,6 +13,7 @@ export function Sidebar({ workspaceId, switcher }: { workspaceId: string; switch
     { href: base, label: ja.nav.home },
     { href: `${base}/applications`, label: ja.nav.applications },
     { href: `${base}/calendar`, label: ja.nav.calendar },
+    { href: `${base}/status-options`, label: ja.nav.statusOptions },
     { href: `${base}/settings`, label: ja.nav.workspaceSettings },
   ];
 

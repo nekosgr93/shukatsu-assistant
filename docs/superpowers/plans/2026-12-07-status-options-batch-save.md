@@ -146,16 +146,18 @@
 - `useLeaveGuard(isDirty && !readOnly, t.leaveConfirm)`。
 - `readOnly`：所有欄位停用，不顯示新增表單與保存列。
 
-- [ ] **Step 1: 寫 component 測試** `status-options-editor.test.tsx`（`vi.mock('@/lib/status-options/actions', () => ({ saveStatusOptions: vi.fn() }))`；3 個選項 fixture、`counts = { [書類審査中id]: 2 }`）：
+- [x] **Step 1: 寫 component 測試** `status-options-editor.test.tsx`（`vi.mock('@/lib/status-options/actions', () => ({ saveStatusOptions: vi.fn() }))`；3 個選項 fixture、`counts = { [書類審査中id]: 2 }`）：
   - 初始沒有「保存」按鈕；改第一列名稱後出現 `ja.statusOptions.unsaved` 與「保存」；按「変更を破棄」後消失、輸入框回到原值。
   - 書類審査中那列的刪除按鈕 `toBeDisabled()`，並顯示 `t.inUseNoDelete(2)`。
   - 刪除未使用的列 → 出現「削除予定」；按「元に戻す」→ 保存列消失。
   - 按「保存」→ `saveStatusOptions` 以 `toPayload` 的結果被呼叫一次；mock 回 `{ ok:true, options:[...] }` 後保存列消失、顯示 `t.saved`；mock 回 `{ ok:false, error:'x' }` 時顯示 `x`、保存列仍在。
   - Review Focus 5：有未保存修改時，render 一個 `<a href="/elsewhere">` 在編輯器外，`vi.spyOn(window, 'confirm').mockReturnValue(false)`，點擊 → `confirm` 被呼叫且事件 `defaultPrevented`；沒有修改時點擊不呼叫 `confirm`。
   - `readOnly` 時沒有新增表單、輸入框 `disabled`。
-- [ ] **Step 2: 跑** `pnpm vitest run --project component` → 新測試 FAIL。
-- [ ] **Step 3: 實作** 頁面、編輯器、`use-leave-guard.ts`、sidebar、設定頁、`ja.ts`。
-- [ ] **Step 4: 更新 `phase_1.md`**（照 spec「與現在不同之處」下方的清單：第 2、3、4、8 節）。
-- [ ] **Step 5: 檢查**：`pnpm exec tsc --noEmit`、`pnpm lint`、`pnpm test`、`pnpm build` 全部通過；`grep -rn "reassign\|moveStatusOption\|createStatusOption\|updateStatusOption\|deleteStatusOption" src tests` 沒有結果。
-- [ ] **Step 6: 手動確認交給使用者**（使用者自己開 dev server）：左側導覽有「進捗の選択肢」、設定頁沒有這個區塊；改名＋新增＋移動＋刪除後按保存，重新整理後結果一致，列表的進捗下拉順序也跟著變；使用中的選項不能刪；有未保存修改時點導覽會跳確認；封存的 workspace 只能看。
-- [ ] **Step 7: Commit** `feat(status-options): own page with batch save`
+- [x] **Step 2: 跑** `pnpm vitest run --project component` → 新測試 FAIL。
+- [x] **Step 3: 實作** 頁面、編輯器、`use-leave-guard.ts`、sidebar、設定頁、`ja.ts`。
+- [x] **Step 4: 更新 `phase_1.md`**（照 spec「與現在不同之處」下方的清單：第 2、3、4、8 節）。
+- [x] **Step 5: 檢查**：`pnpm exec tsc --noEmit`、`pnpm lint`、`pnpm test`、`pnpm build` 全部通過；`grep -rn "reassign\|moveStatusOption\|createStatusOption\|updateStatusOption\|deleteStatusOption" src tests` 沒有結果。
+- [x] **Step 6: 手動確認交給使用者**（使用者自己開 dev server）：左側導覽有「進捗の選択肢」、設定頁沒有這個區塊；改名＋新增＋移動＋刪除後按保存，重新整理後結果一致，列表的進捗下拉順序也跟著變；使用中的選項不能刪；有未保存修改時點導覽會跳確認；封存的 workspace 只能看。
+- [x] **Step 7: Commit** `feat(status-options): own page with batch save`
+
+實作差異：Step 6 的手動確認交給使用者（使用者自己開 dev server）；controller 跑了 `pnpm build` 確認可以編譯。編輯器每一列加上 `aria-label`（選項原本的名稱），讓測試和螢幕閱讀器能分辨各列。

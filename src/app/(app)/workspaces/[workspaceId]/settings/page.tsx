@@ -6,17 +6,14 @@ import {
   unarchiveWorkspace,
   updateWorkspace,
 } from '@/lib/workspaces/actions';
-import { listStatusOptionsWithCounts } from '@/lib/status-options/queries';
 import { getOwnedWorkspace } from '@/lib/workspaces/queries';
 import { ja } from '@/messages/ja';
-import { StatusOptionsEditor } from './status-options-editor';
 import { ArchiveToggle, WorkspaceInfoForm } from './workspace-settings-forms';
 
 export default async function WorkspaceSettingsPage({ params }: PageProps<'/workspaces/[workspaceId]/settings'>) {
   const { workspaceId } = await params;
   const ws = await getOwnedWorkspace(workspaceId);
   const archived = Boolean(ws.archivedAt);
-  const { options, counts } = await listStatusOptionsWithCounts(ws.id);
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -24,10 +21,6 @@ export default async function WorkspaceSettingsPage({ params }: PageProps<'/work
 
       <Card title={ja.workspace.basicInfo}>
         <WorkspaceInfoForm workspace={ws} action={updateWorkspace.bind(null, ws.id)} />
-      </Card>
-
-      <Card title={ja.statusOptions.section}>
-        <StatusOptionsEditor workspaceId={ws.id} options={options} counts={counts} readOnly={archived} />
       </Card>
 
       <Card title={ja.workspace.archiveSection}>
