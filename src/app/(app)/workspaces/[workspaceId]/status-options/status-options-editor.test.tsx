@@ -108,6 +108,45 @@ describe('StatusOptionsEditor', () => {
     expect(ev.defaultPrevented).toBe(true);
   });
 
+  it('lets the navigation through when the user confirms leaving', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    render(
+      <>
+        <a href="/elsewhere">elsewhere</a>
+        <StatusOptionsEditor workspaceId="w" options={opts} counts={counts} readOnly={false} />
+      </>,
+    );
+    await userEvent.type(nameInput('未応募'), '!');
+    const link = screen.getByRole('link', { name: 'elsewhere' });
+    const reached = vi.fn();
+    link.addEventListener('click', reached);
+
+    const ev = new MouseEvent('click', { bubbles: true, cancelable: true });
+    link.dispatchEvent(ev);
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(ev.defaultPrevented).toBe(false);
+    expect(reached).toHaveBeenCalledOnce();
+  });
+
+  it('stops asking once the changes are saved', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    save.mockResolvedValue({ ok: true, options: opts.map((o) => (o.id === 'a' ? { ...o, label: '未応募!' } : o)) });
+    render(
+      <>
+        <a href="/elsewhere">elsewhere</a>
+        <StatusOptionsEditor workspaceId="w" options={opts} counts={counts} readOnly={false} />
+      </>,
+    );
+    await userEvent.type(nameInput('未応募'), '!');
+    await userEvent.click(screen.getByRole('button', { name: t.save }));
+    await screen.findByText(t.saved);
+
+    const ev = new MouseEvent('click', { bubbles: true, cancelable: true });
+    screen.getByRole('link', { name: 'elsewhere' }).dispatchEvent(ev);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(ev.defaultPrevented).toBe(false);
+  });
+
   it('is read-only in an archived workspace', () => {
     setup(true);
     expect((nameInput('未応募') as HTMLInputElement).disabled).toBe(true);
