@@ -1,6 +1,6 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Notice } from '@/components/ui';
 import {
@@ -22,6 +22,7 @@ import { ja } from '@/messages/ja';
 import { ApplicationsTable, type TableContext } from './applications-table';
 import { BatchBar } from './batch-bar';
 import { DetailPanel } from './detail-panel';
+import { ImportDialog } from './import-dialog';
 import { StatsCards } from './stats-cards';
 import { Toolbar } from './toolbar';
 
@@ -56,6 +57,8 @@ export function ApplicationsView({
   const [saving, startSaving] = useTransition();
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [batchBusy, setBatchBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const router = useRouter();
 
   // server 確認過的最新資料，與每列進行中的請求序號（只有最後一個請求的結果會套用到畫面）。
   const confirmed = useRef(new Map(initialRows.map((r) => [r.id, r])));
@@ -82,6 +85,14 @@ export function ApplicationsView({
       return [...merged, ...next.filter((r) => !known.has(r.id))];
     });
   }, []);
+
+  const closeImport = useCallback(() => setImporting(false), []);
+  const onImported = (imported: ApplicationRow[]) => {
+    applyRows(imported);
+    setNotice(ja.csvImport.imported(imported.length));
+    // 匯入可能新增了進捗選項；重新取得 server 資料讓 options 更新
+    router.refresh();
+  };
 
   const mutate = useCallback(
     async (ids: string[], optimistic: (r: ApplicationRow) => ApplicationRow, call: () => Promise<RowResult | RowsResult>) => {
@@ -246,6 +257,7 @@ export function ApplicationsView({
         saving={saving}
         onSave={onSave}
         onReset={() => setView(savedView)}
+        onImport={() => setImporting(true)}
         count={t.count(shown.length, rows.length)}
       />
 
@@ -316,6 +328,16 @@ export function ApplicationsView({
         <p className="text-sm text-stone-500">{t.empty}</p>
       ) : (
         shown.length === 0 && <p className="text-sm text-stone-500">{t.noMatches}</p>
+      )}
+
+      {importing && (
+        <ImportDialog
+          workspaceId={workspaceId}
+          options={options}
+          existing={rows}
+          onClose={closeImport}
+          onImported={onImported}
+        />
       )}
 
       {openRow && <DetailPanel key={openRow.id} row={openRow} ctx={ctx} onClose={closePanel} onDelete={() => deleteOne(openRow.id)} />}
