@@ -198,6 +198,7 @@ export function Toolbar({
   saving,
   onSave,
   onReset,
+  onImport,
   count,
 }: {
   filters: ViewFilters;
@@ -213,6 +214,7 @@ export function Toolbar({
   saving: boolean;
   onSave: () => void;
   onReset: () => void;
+  onImport: () => void;
   count: string;
 }) {
   // 'pick' = 選欄位；Field = 編輯該欄位；null = 關閉
@@ -326,6 +328,11 @@ export function Toolbar({
             ))}
           </ul>
         </Popover>
+        {!readOnly && (
+          <Button type="button" variant="secondary" className="px-3 py-1.5" onClick={onImport}>
+            {ja.csvImport.open}
+          </Button>
+        )}
         <Button type="button" variant="secondary" className="px-3 py-1.5" disabled={!dirty} onClick={onReset}>
           {t.resetView}
         </Button>
