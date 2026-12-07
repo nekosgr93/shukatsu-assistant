@@ -227,10 +227,8 @@ export const ja = {
     invalidColor: '色が正しくありません。',
     notFound: '選択肢が見つかりません。画面を再読み込みしてください。',
     lastOne: '選択肢は最低 1 つ必要です。',
-    reassignLabel: (n: number) => `この選択肢は ${n} 件の応募で使われています。削除する前に、変更先の進捗を選んでください。`,
-    reassignRequired: '変更先の進捗を選んでください。',
-    confirmDelete: '変更して削除',
-    confirmDeleteUnused: (label: string) => `「${label}」を削除しますか？`,
+    inUseCannotDelete: (label: string) =>
+      `「${label}」は応募で使われているため削除できません。応募一覧で進捗を変更してから削除してください。`,
   },
 
   csvImport: {

@@ -102,7 +102,7 @@
 - 第 6 步暫時名稱：用 `~${id}`（37 字，符合 1〜50），只對 label 有變的選項先改。
 - 第 4 步檢查之後、刪除之前才被改成在用的極短競態，由外鍵 `on delete restrict` 擋下；`toError` 不特別處理，回傳 `ja.common.unexpectedError`（交易照樣 rollback）。測試不涵蓋這個競態。
 
-- [ ] **Step 1: 改寫 db 測試**（沿用現有檔案的 `options()`、`addApp`、`beforeEach makeWorkspace`；`base()` = 目前 12 個選項原樣轉成 payload）：
+- [x] **Step 1: 改寫 db 測試**（沿用現有檔案的 `options()`、`addApp`、`beforeEach makeWorkspace`；`base()` = 目前 12 個選項原樣轉成 payload）：
   - `saves additions, edits, reorder and deletions in one call`：新增 `{label:' カジュアル面談 ', stage:1, color:'yellow'}` 放第 1 位、`書類審査中` 改成 `{label:'書類選考', stage:2, color:'pink'}`、刪除 `内定辞退`；回傳 `ok:true`，`options()` 的 label 順序與 payload 相同、`sort_order` 為 `[10,20,…]`、第 1 個是 `カジュアル面談`、`内定辞退` 不存在；回傳的 `options` 與資料庫一致。
   - `does not recalculate applications when a stage changes`：`addApp('書類審査中',1)` 後把它的 stage 改 2 → 應募的 stage 仍是 1。
   - `swaps two labels`（Review Focus 1）：`一次面接`↔`二次面接` 互換 → `ok:true`，兩個 id 的 label 互換。
@@ -114,10 +114,10 @@
     - 同一個 id 出現兩次 → `t.notFound`
     - `options: []`、全部放進 `deleteIds` → `t.lastOne`
     - 封存的 workspace → `ja.workspace.archivedReadOnly`
-- [ ] **Step 2: 跑** `pnpm vitest run tests/db/status-options.test.ts` → FAIL（`saveStatusOptions` 不存在）。
-- [ ] **Step 3: 實作** `saveStatusOptions`、刪除舊 action、更新 `ja.ts`。
-- [ ] **Step 4: 跑同一指令** → PASS；`pnpm exec tsc --noEmit` 只剩 `settings/status-options-editor.tsx` 引用舊 action 的錯誤（Task 3 處理）。
-- [ ] **Step 5: Commit** `feat(status-options): saveStatusOptions replaces per-change actions`
+- [x] **Step 2: 跑** `pnpm vitest run tests/db/status-options.test.ts` → FAIL（`saveStatusOptions` 不存在）。
+- [x] **Step 3: 實作** `saveStatusOptions`、刪除舊 action、更新 `ja.ts`。
+- [x] **Step 4: 跑同一指令** → PASS；`pnpm exec tsc --noEmit` 只剩 `settings/status-options-editor.tsx` 引用舊 action 的錯誤（Task 3 處理）。
+- [x] **Step 5: Commit** `feat(status-options): saveStatusOptions replaces per-change actions`
 
 ### Task 3: 新頁面與草稿式編輯器
 
