@@ -233,6 +233,13 @@ export const ja = {
     confirmDeleteUnused: (label: string) => `「${label}」を削除しますか？`,
   },
 
+  csvImport: {
+    tooManyRows: (n: number) => `データが多すぎます（${n} 行）。300 行以下に分けてインポートしてください。`,
+    noRows: 'インポートできるデータ行がありません。',
+    fileTooLarge: 'ファイルが大きすぎます。',
+    unreadable: 'ファイルを読み込めませんでした。CSV ファイルか確認してください。',
+  },
+
   placeholder: {
     comingSoon: 'この画面は準備中です。',
   },
