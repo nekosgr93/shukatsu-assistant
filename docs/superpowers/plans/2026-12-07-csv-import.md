@@ -64,7 +64,7 @@
   - `readCsv(text: string): { ok: true; table: CsvTable } | { ok: false; error: string }` — papaparse（`skipEmptyLines: 'greedy'`）；第一列是標題；空白標題改成 `列 N`（N 從 1 起算的欄號），重複標題在後面的加 ` (2)`、` (3)`。
   - `ja.csvImport` 至少有：`tooManyRows(n: number)` →「データが多すぎます（${n} 行）。300 行以下に分けてインポートしてください。」、`noRows`、`fileTooLarge`、`unreadable`。
 
-- [ ] **Step 1: 寫測試 `read.test.ts`**
+- [x] **Step 1: 寫測試 `read.test.ts`**
 
 ```ts
 it('decodes UTF-8 with BOM and Shift_JIS', () => {
@@ -93,10 +93,12 @@ it('pads short rows and errors on header-only or empty input', () => {
 });
 ```
 
-- [ ] **Step 2: 執行確認失敗**：`pnpm exec vitest run --project unit src/lib/csv-import` → FAIL（模組不存在）。
-- [ ] **Step 3: 安裝套件、實作 `constants.ts`、`read.ts`、`ja.csvImport`。**
-- [ ] **Step 4: 執行確認通過**：同上指令 → PASS。
-- [ ] **Step 5: Commit** `feat(csv-import): decode and parse CSV with a 300-row limit`
+- [x] **Step 2: 執行確認失敗**：`pnpm exec vitest run --project unit src/lib/csv-import` → FAIL（模組不存在）。
+- [x] **Step 3: 安裝套件、實作 `constants.ts`、`read.ts`、`ja.csvImport`。**
+- [x] **Step 4: 執行確認通過**：同上指令 → PASS。
+- [x] **Step 5: Commit** `feat(csv-import): decode and parse CSV with a 300-row limit`
+
+實作差異：常數一開始用了別的名稱與 1 MiB 的檔案上限（brief 沒帶到 File Structure 表），已改回本計畫的值。最終審查後追加：papaparse 回報引號錯誤（未閉合的引號）時，`readCsv` 回傳 `ja.csvImport.badQuotes(row)`，不再把後面的列吞進同一格。
 
 ---
 
@@ -116,7 +118,7 @@ it('pads short rows and errors on header-only or empty input', () => {
   - `parseImportDate(v: string): { ok: true; value: string | null } | { ok: false }` — 回傳 `YYYY-MM-DD`；接受 `2026/09/12`、`2026-09-12`、`2026/9/1`、`September 12, 2026`、`Sep 12, 2026`、後面接時間（`3:00 PM`、`15:00`）；空字串 → `{ ok: true, value: null }`；不存在的日期（`2026/02/30`）→ `{ ok: false }`。
   - `splitJobCell(v: string): { jobTitle: string; jobUrl: string }` — `new URL()` 可解析且 protocol 為 http/https → `{ jobTitle: '', jobUrl: v }`，否則 `{ jobTitle: v, jobUrl: '' }`。
 
-- [ ] **Step 1: 寫測試**
+- [x] **Step 1: 寫測試**
 
 `columns.test.ts`：
 ```ts
@@ -161,10 +163,10 @@ it('splits the job cell by URL', () => {
 });
 ```
 
-- [ ] **Step 2: 執行確認失敗**：`pnpm exec vitest run --project unit src/lib/csv-import` → 新的兩個檔 FAIL。
-- [ ] **Step 3: 實作 `columns.ts`、`cells.ts`。**
-- [ ] **Step 4: 執行確認通過** → PASS。
-- [ ] **Step 5: Commit** `feat(csv-import): column auto-mapping and cell normalization`
+- [x] **Step 2: 執行確認失敗**：`pnpm exec vitest run --project unit src/lib/csv-import` → 新的兩個檔 FAIL。
+- [x] **Step 3: 實作 `columns.ts`、`cells.ts`。**
+- [x] **Step 4: 執行確認通過** → PASS。
+- [x] **Step 5: Commit** `feat(csv-import): column auto-mapping and cell normalization`
 
 ---
 
@@ -203,9 +205,9 @@ it('splits the job cell by URL', () => {
 - 重複列：`includeDuplicates` 為 false 時不放進 payload，計入 `duplicates`。
 - `preview` = payload.rows 的前 `PREVIEW_ROWS` 筆。
 
-- [ ] **Step 1: 建立 fixture `sample.csv`**：UTF-8＋BOM，標題 `会社,メモ,更新日,業界,職種,進捗,順位`，12 列，含：3 列職種是網址、1 列職種是含換行的名稱（加引號）、1 列職種空白、進捗用到 `書類審査不合格`、`応募完了`、`一次面落ち`、`まだ`、`書類審査OK`、`コーディングテスト不合格`、1 列進捗空白、1 列会社空白、1 列業界是 `https://example.com/` 加不換行空白、1 列更新日空白、其餘 `2026/09/12` 格式。公司名一律用假名（例：`株式会社サンプルA`）。
+- [x] **Step 1: 建立 fixture `sample.csv`**：UTF-8＋BOM，標題 `会社,メモ,更新日,業界,職種,進捗,順位`，12 列，含：3 列職種是網址、1 列職種是含換行的名稱（加引號）、1 列職種空白、進捗用到 `書類審査不合格`、`応募完了`、`一次面落ち`、`まだ`、`書類審査OK`、`コーディングテスト不合格`、1 列進捗空白、1 列会社空白、1 列業界是 `https://example.com/` 加不換行空白、1 列更新日空白、其餘 `2026/09/12` 格式。公司名一律用假名（例：`株式会社サンプルA`）。
 
-- [ ] **Step 2: 寫測試**
+- [x] **Step 2: 寫測試**
 
 `values.test.ts`：
 ```ts
@@ -261,10 +263,12 @@ it('reports over-long text and bad dates as row errors', () => { /* 会社 201 �
 it('flags payloads over the size limit', () => { /* 300 列 × memo 5000 字（日文）→ payloadTooLarge true；fixture → false */ });
 ```
 
-- [ ] **Step 3: 執行確認失敗**：`pnpm exec vitest run --project unit src/lib/csv-import` → FAIL。
-- [ ] **Step 4: 實作 `values.ts`、`build.ts`，補齊 `types.ts`、`ja.csvImport`（`companyRequired`、`invalidDate` 等）。**
-- [ ] **Step 5: 執行確認通過** → PASS；`pnpm exec tsc --noEmit` 無錯。
-- [ ] **Step 6: Commit** `feat(csv-import): value mapping and payload building`
+- [x] **Step 3: 執行確認失敗**：`pnpm exec vitest run --project unit src/lib/csv-import` → FAIL。
+- [x] **Step 4: 實作 `values.ts`、`build.ts`，補齊 `types.ts`、`ja.csvImport`（`companyRequired`、`invalidDate` 等）。**
+- [x] **Step 5: 執行確認通過** → PASS；`pnpm exec tsc --noEmit` 無錯。
+- [x] **Step 6: Commit** `feat(csv-import): value mapping and payload building`
+
+實作差異：`duplicates` 只計算真的被略過的重複列（`includeDuplicates` 為 true 時是 0）。最終審查後追加：求人 URL 不是 http／https 的列成為錯誤列（`ja.applications.invalidUrl`）；長度檢查改用 UTF-16 長度（與 server 的 zod 一致）；`payload.newOptions` 只留下有列用到的新選項。
 
 ---
 
@@ -283,7 +287,7 @@ it('flags payloads over the size limit', () => { /* 300 列 × memo 5000 字（�
     - 錯誤處理照 `src/lib/applications/actions.ts` 的 `ActionError`／`toError` 模式（RLS 錯誤 → `archivedReadOnly`；unique 衝突 `status_options_workspace_id_label_key` → `duplicateLabel`）。
     - 成功：`revalidatePath(\`/workspaces/${id}\`, 'layout')`，回傳 `{ ok: true, rows, options }`（`options` 是寫入後的全部選項，依 sortOrder）。
 
-- [ ] **Step 1: 寫 `tests/db/csv-import.test.ts`**（結構照 `tests/db/applications.test.ts`：`createTestUser`、`actAs`、每個測試 `makeWorkspace`、`afterAll` 刪除與 `closeAdmin`）
+- [x] **Step 1: 寫 `tests/db/csv-import.test.ts`**（結構照 `tests/db/applications.test.ts`：`createTestUser`、`actAs`、每個測試 `makeWorkspace`、`afterAll` 刪除與 `closeAdmin`）
 
 ```ts
 it('inserts rows, new options and one history record each', async () => {
@@ -310,11 +314,13 @@ it('rejects 301 rows and bad values', async () => { /* 301 列 → ok false；jo
 it('is rejected in an archived workspace', async () => { /* admin 設 archived_at → archivedReadOnly */ });
 ```
 
-- [ ] **Step 2: 執行確認失敗**：`pnpm test --project db tests/db/csv-import.test.ts` → FAIL（模組不存在）。
-- [ ] **Step 3: 實作 `payload-schema.ts`、`actions.ts`。**
-- [ ] **Step 4: 執行確認通過** → PASS；`pnpm test` 全部通過。
-- [ ] **Step 5: 破壞確認**：(a) 把 stage 改成一律用 `row.stage` → 第一個測試失敗；(b) 把新選項的插入移到另一個 `withUser`（不同交易）並放在選項 id 檢查之前 → 「leaves nothing behind」測試失敗（新選項留下來）。各自還原。
-- [ ] **Step 6: Commit** `feat(csv-import): importApplications server action`
+- [x] **Step 2: 執行確認失敗**：`pnpm test --project db tests/db/csv-import.test.ts` → FAIL（模組不存在）。
+- [x] **Step 3: 實作 `payload-schema.ts`、`actions.ts`。**
+- [x] **Step 4: 執行確認通過** → PASS；`pnpm test` 全部通過。
+- [x] **Step 5: 破壞確認**：(a) 把 stage 改成一律用 `row.stage` → 第一個測試失敗；(b) 把新選項的插入移到另一個 `withUser`（不同交易）並放在選項 id 檢查之前 → 「leaves nothing behind」測試失敗（新選項留下來）。各自還原。
+- [x] **Step 6: Commit** `feat(csv-import): importApplications server action`
+
+實作差異：最終審查後，變更紀錄的 `to_label` 改用寫入列的 `statusOptionId` 查名稱，不依賴 `INSERT ... RETURNING` 的順序。
 
 ---
 
@@ -334,8 +340,10 @@ it('is rejected in an archived workspace', async () => { /* admin 設 archived_a
 - **步驟 2**：左邊欄位對應（每個標題一個 `<select>`，選項是所有 `ImportTarget` 的日文名稱，加上該欄前兩個非空值當範例）；右邊進捗與順位的值對應。進捗每個值一個 `<select>`：現有選項＋「新しい選項として追加」；選了新增就顯示名稱輸入（預設 CSV 值）與到達階段 `<select>`（`STAGES`，預設応募済）；對到 stage 為 null 的現有選項時，顯示到達階段 `<select>`（預設応募済）。`mappingProblems`、`newOptionProblems`、進捗／順位仍有 null 時，顯示問題清單並停用「次へ」。進捗或順位沒有對應欄位時，不顯示該值區塊（順位一律普通）。
 - **步驟 3**：`buildImport` 結果：「追加 N 件・重複スキップ N 件・エラー N 件」、`重複も追加する` 勾選框、錯誤列清單（行號＋原因）、預覽表（会社、職種、求人URL、進捗、順位、更新日）。`added === 0` 或 `payloadTooLarge` 時停用確認（後者顯示拆檔訊息）。確認時 `safeCall(() => importApplications(...))`；失敗把 `error` 顯示在這一步、不關閉；成功呼叫 `onImported(res.rows)` 後關閉。
 
-- [ ] **Step 1: 實作 `import-dialog.tsx`、工具列按鈕、`applications-view.tsx` 接線、訊息。**
-- [ ] **Step 2: 更新 `phase_1.md` 第 7 節**：入口改成「應募列表工具列的『CSV インポート』」；「上限 5 MB、1,000 列」改成「上限 5 MB、300 列（超過時提示拆成多個檔案）」；值的對應補一句「職種欄逐格判斷：http／https 網址存成求人 URL，其他存成職種名稱」；重複規則改成「会社＋職種名稱＋求人 URL 都相同」。
-- [ ] **Step 3: 檢查**：`pnpm exec tsc --noEmit`、`pnpm lint`、`pnpm test` 全部通過。
-- [ ] **Step 4: 手動確認**（dev server：localhost:3000 已開就用使用者的，否則自己開、檢查完關掉）：用 fixture 匯入一個新 workspace — 對應頁帶入 7 個欄位、4 個進捗值待選；選完後預覽顯示「追加 11・エラー 1」；確認後列表多 11 筆、統計卡片更新、新選項出現在進捗下拉；同一檔案再匯入一次 → 「追加 0・重複スキップ 11」且確認按鈕停用；封存的 workspace 看不到按鈕。
-- [ ] **Step 5: Commit** `feat(csv-import): import dialog in the applications toolbar`
+- [x] **Step 1: 實作 `import-dialog.tsx`、工具列按鈕、`applications-view.tsx` 接線、訊息。**
+- [x] **Step 2: 更新 `phase_1.md` 第 7 節**：入口改成「應募列表工具列的『CSV インポート』」；「上限 5 MB、1,000 列」改成「上限 5 MB、300 列（超過時提示拆成多個檔案）」；值的對應補一句「職種欄逐格判斷：http／https 網址存成求人 URL，其他存成職種名稱」；重複規則改成「会社＋職種名稱＋求人 URL 都相同」。
+- [x] **Step 3: 檢查**：`pnpm exec tsc --noEmit`、`pnpm lint`、`pnpm test` 全部通過。
+- [x] **Step 4: 手動確認**（dev server：localhost:3000 已開就用使用者的，否則自己開、檢查完關掉）：用 fixture 匯入一個新 workspace — 對應頁帶入 7 個欄位、4 個進捗值待選；選完後預覽顯示「追加 11・エラー 1」；確認後列表多 11 筆、統計卡片更新、新選項出現在進捗下拉；同一檔案再匯入一次 → 「追加 0・重複スキップ 11」且確認按鈕停用；封存的 workspace 看不到按鈕。
+- [x] **Step 5: Commit** `feat(csv-import): import dialog in the applications toolbar`
+
+實作差異：Step 4 的手動確認交給使用者（使用者自己開 dev server 做人工確認）；controller 跑了 `pnpm build` 確認可以編譯。第 2 步的面板拆到 `import-mapping-step.tsx`。結果摘要以關閉對話框後的列表通知顯示，不在對話框內。
