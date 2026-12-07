@@ -1,6 +1,6 @@
 import Papa from 'papaparse';
 import { ja } from '@/messages/ja';
-import { MAX_ROWS } from './constants';
+import { MAX_IMPORT_ROWS } from './constants';
 import type { CsvTable } from './types';
 
 // 先試 UTF-8（嚴格），失敗改用 Shift_JIS；去掉開頭 BOM
@@ -29,7 +29,7 @@ export function readCsv(text: string): { ok: true; table: CsvTable } | { ok: fal
   const parsed = Papa.parse<string[]>(text, { skipEmptyLines: 'greedy' });
   const [rawHeaders, ...dataRows] = parsed.data;
   if (!rawHeaders || dataRows.length === 0) return { ok: false, error: ja.csvImport.noRows };
-  if (dataRows.length > MAX_ROWS) return { ok: false, error: ja.csvImport.tooManyRows(dataRows.length) };
+  if (dataRows.length > MAX_IMPORT_ROWS) return { ok: false, error: ja.csvImport.tooManyRows(dataRows.length) };
 
   const headers = normalizeHeaders(rawHeaders);
   const rows = dataRows.map((r) => headers.map((_, i) => r[i] ?? ''));
