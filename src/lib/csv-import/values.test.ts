@@ -29,6 +29,8 @@ describe('csv values', () => {
     const d = (key: string, label: string) => ({ key, label, stage: 1 as const, color: 'gray' });
     expect(newOptionProblems([d('a', '  ')], options)).toHaveLength(1);
     expect(newOptionProblems([d('a', 'あ'.repeat(51))], options)).toHaveLength(1);
+    // UTF-16 長度與 server 的 zod 一致：絵文字 26 個 = 52 單位
+    expect(newOptionProblems([d('a', '😀'.repeat(26))], options)).toHaveLength(1);
     expect(newOptionProblems([d('a', '新'), d('b', '新 ')], options)).toHaveLength(1);
   });
 });

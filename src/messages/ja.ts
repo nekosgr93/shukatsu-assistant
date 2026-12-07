@@ -236,6 +236,7 @@ export const ja = {
   csvImport: {
     tooManyRows: (n: number) => `データが多すぎます（${n} 行）。300 行以下に分けてインポートしてください。`,
     noRows: 'インポートできるデータ行がありません。',
+    badQuotes: (row: number) => `${row} 行目の引用符（"）が閉じられていません。ファイルを確認してください。`,
     fileTooLarge: 'ファイルが大きすぎます。',
     unreadable: 'ファイルを読み込めませんでした。CSV ファイルか確認してください。',
     targets: {

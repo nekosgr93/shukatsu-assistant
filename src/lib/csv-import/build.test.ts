@@ -135,4 +135,36 @@ describe('buildImport', () => {
     expect(payloadTooLarge({ newOptions: [], rows })).toBe(true);
     expect(payloadTooLarge(buildImport(big).payload)).toBe(false);
   });
+  const buildTable = (t: CsvTable, newOptions: NewOptionDraft[] = [], statusMap?: BuildInput['statusMap']) =>
+    buildImport({
+      ...input(), table: t, columns: autoMapColumns(t.headers),
+      statusMap: statusMap ?? autoMapStatus(distinctValues(t, t.headers.indexOf('進捗')), options),
+      priorityMap: { '': 'normal' }, newOptions,
+    });
+  it('reports a non-http(s) value in the URL column as a row error', () => {
+    const t: CsvTable = {
+      headers: ['会社', '求人URL', '進捗'],
+      rows: [['A社', 'www.example.co.jp', ''], ['B社', 'https://b.example', '']],
+    };
+    const r = buildTable(t);
+    expect(r.errors).toEqual([{ line: 2, message: ja.applications.invalidUrl }]);
+    expect(r.payload.rows.map((x) => x.company)).toEqual(['B社']);
+  });
+  it('measures length in UTF-16 units like the server', () => {
+    // 絵文字は code point 1 個、UTF-16 は 2 個：2600 個で 5200 > 5000
+    const t: CsvTable = { headers: ['会社', 'メモ', '進捗'], rows: [['A社', '😀'.repeat(2600), '']] };
+    const r = buildTable(t);
+    expect(r.errors).toEqual([{ line: 2, message: ja.applications.tooLong(ja.applications.columns.memo, 5000) }]);
+    expect(r.payload.rows).toHaveLength(0);
+  });
+  it('drops new options that no imported row uses', () => {
+    const t: CsvTable = { headers: ['会社', '進捗'], rows: [['', 'X'], ['B社', '']] };
+    const statusMap = { ...autoMapStatus(distinctValues(t, 1), options), X: { kind: 'new' as const, key: 'n1' } };
+    const r = buildTable(t, [draft], statusMap);
+    expect(r.errors).toHaveLength(1);
+    expect(r.payload.newOptions).toEqual([]);
+    // 有被用到的仍保留
+    const t2: CsvTable = { headers: ['会社', '進捗'], rows: [['A社', 'X']] };
+    expect(buildTable(t2, [draft], statusMap).payload.newOptions).toEqual([draft]);
+  });
 });

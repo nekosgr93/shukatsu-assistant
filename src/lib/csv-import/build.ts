@@ -1,7 +1,7 @@
 import { TEXT_LIMITS, type Priority } from '@/lib/applications/constants';
 import type { ApplicationRow } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
-import { cleanCell, parseImportDate, splitJobCell } from './cells';
+import { cleanCell, isHttpUrl, parseImportDate, splitJobCell } from './cells';
 import { MAX_IMPORT_BYTES, PREVIEW_ROWS } from './constants';
 import type {
   BuildInput, ImportPayload, ImportRow, ImportTarget, RowIssue, Stage,
@@ -67,10 +67,12 @@ export function buildImport(input: BuildInput) {
 
     if (text.company === '') throw new RowError(ja.applications.companyRequired);
     for (const f of Object.keys(TEXT_LIMITS) as TextField[]) {
-      if ([...text[f]].length > TEXT_LIMITS[f]) {
+      // 用 UTF-16 長度，與 server 的 zod .max 一致
+      if (text[f].length > TEXT_LIMITS[f]) {
         throw new RowError(ja.applications.tooLong(ja.applications.columns[f], TEXT_LIMITS[f]));
       }
     }
+    if (text.jobUrl !== '' && !isHttpUrl(text.jobUrl)) throw new RowError(ja.applications.invalidUrl);
     const updatedOn = dateOf(cells, 'updatedOn');
     const appliedOn = dateOf(cells, 'appliedOn');
 
@@ -117,6 +119,8 @@ export function buildImport(input: BuildInput) {
     rows.push(row);
   });
 
-  const payload: ImportPayload = { newOptions, rows };
+  // 只送出實際有列用到的新選項
+  const used = newOptions.filter((d) => rows.some((r) => 'newKey' in r.status && r.status.newKey === d.key));
+  const payload: ImportPayload = { newOptions: used, rows };
   return { payload, preview: rows.slice(0, PREVIEW_ROWS), added: rows.length, duplicates, errors };
 }

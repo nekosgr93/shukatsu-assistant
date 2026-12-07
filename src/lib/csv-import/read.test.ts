@@ -29,4 +29,8 @@ describe('csv read', () => {
     expect(readCsv('会社,メモ\n')).toEqual({ ok: false, error: ja.csvImport.noRows });
     expect(readCsv('')).toEqual({ ok: false, error: ja.csvImport.noRows });
   });
+  it('rejects an unterminated quote and names the row', () => {
+    const r = readCsv('会社,メモ,進捗\nA社,"メモ開始,まだ\nB社,x,まだ\nC社,y,まだ');
+    expect(r).toEqual({ ok: false, error: ja.csvImport.badQuotes(2) });
+  });
 });

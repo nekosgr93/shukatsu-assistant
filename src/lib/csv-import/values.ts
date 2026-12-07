@@ -46,7 +46,7 @@ export function newOptionProblems(drafts: NewOptionDraft[], options: StatusOptio
   for (const d of drafts) {
     const label = d.label.trim();
     if (label === '') problems.push(ja.csvImport.labelRequired);
-    else if ([...label].length > LABEL_MAX) problems.push(ja.csvImport.labelTooLong(LABEL_MAX));
+    else if (label.length > LABEL_MAX) problems.push(ja.csvImport.labelTooLong(LABEL_MAX));
     else if (taken.has(label)) problems.push(ja.csvImport.labelDuplicate(label));
     else taken.add(label);
   }

@@ -27,6 +27,9 @@ function normalizeHeaders(raw: string[]): string[] {
 
 export function readCsv(text: string): { ok: true; table: CsvTable } | { ok: false; error: string } {
   const parsed = Papa.parse<string[]>(text, { skipEmptyLines: 'greedy' });
+  // 引號未閉合會把後面整份檔案吞進同一格；papaparse 的 row 是含標題列的 0 起算，+1 即試算表列號
+  const quoteError = parsed.errors.find((e) => e.type === 'Quotes');
+  if (quoteError) return { ok: false, error: ja.csvImport.badQuotes((quoteError.row ?? 0) + 1) };
   const [rawHeaders, ...dataRows] = parsed.data;
   if (!rawHeaders || dataRows.length === 0) return { ok: false, error: ja.csvImport.noRows };
   if (dataRows.length > MAX_IMPORT_ROWS) return { ok: false, error: ja.csvImport.tooManyRows(dataRows.length) };

@@ -57,12 +57,14 @@ export async function importApplications(workspaceId: string, payload: ImportPay
         .select({ top: max(statusOptions.sortOrder) })
         .from(statusOptions)
         .where(eq(statusOptions.workspaceId, ws.id));
+      const labelById = new Map(existing.map((o) => [o.id, o.label]));
       const created = new Map<string, { id: string; label: string; stage: number }>();
       for (const [i, o] of newOptions.entries()) {
         const [inserted] = await tx
           .insert(statusOptions)
           .values({ workspaceId: ws.id, label: o.label, stage: o.stage, color: o.color, sortOrder: (top ?? 0) + 10 * (i + 1) })
           .returning({ id: statusOptions.id });
+        labelById.set(inserted.id, o.label);
         created.set(o.key, { id: inserted.id, label: o.label, stage: o.stage });
       }
 
@@ -99,7 +101,7 @@ export async function importApplications(workspaceId: string, payload: ImportPay
 
       await tx
         .insert(statusChanges)
-        .values(inserted.map((a, i) => ({ applicationId: a.id, fromLabel: null, toLabel: targets[i].label })));
+        .values(inserted.map((a) => ({ applicationId: a.id, fromLabel: null, toLabel: labelById.get(a.statusOptionId)! })));
 
       const options = await tx
         .select(statusOptionColumns)

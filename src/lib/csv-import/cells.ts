@@ -36,12 +36,15 @@ export function parseImportDate(v: string): { ok: true; value: string | null } |
   return value ? { ok: true, value } : { ok: false };
 }
 
-export function splitJobCell(v: string): { jobTitle: string; jobUrl: string } {
+export function isHttpUrl(v: string): boolean {
   try {
     const u = new URL(v);
-    if (u.protocol === 'http:' || u.protocol === 'https:') return { jobTitle: '', jobUrl: v };
+    return u.protocol === 'http:' || u.protocol === 'https:';
   } catch {
-    // 不是網址
+    return false; // 不是網址
   }
-  return { jobTitle: v, jobUrl: '' };
+}
+
+export function splitJobCell(v: string): { jobTitle: string; jobUrl: string } {
+  return isHttpUrl(v) ? { jobTitle: '', jobUrl: v } : { jobTitle: v, jobUrl: '' };
 }
