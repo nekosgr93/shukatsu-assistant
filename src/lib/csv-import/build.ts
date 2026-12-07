@@ -109,9 +109,10 @@ export function buildImport(input: BuildInput) {
       }
       throw e;
     }
-    if (isDuplicate(row, existing)) {
+    // duplicates 只計實際略過的列
+    if (!includeDuplicates && isDuplicate(row, existing)) {
       duplicates += 1;
-      if (!includeDuplicates) return;
+      return;
     }
     rows.push(row);
   });

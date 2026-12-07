@@ -85,7 +85,9 @@ describe('buildImport', () => {
     const again = buildImport({ ...input(), existing });
     expect(again.added).toBe(0);
     expect(again.duplicates).toBe(11);
-    expect(buildImport({ ...input(), existing, includeDuplicates: true }).added).toBe(11);
+    const kept = buildImport({ ...input(), existing, includeDuplicates: true });
+    expect(kept.added).toBe(11);
+    expect(kept.duplicates).toBe(0);
   });
   it('isDuplicate compares company loosely, title and url exactly', () => {
     const row = find(buildImport(input()).payload.rows, '株式会社サンプルA');
