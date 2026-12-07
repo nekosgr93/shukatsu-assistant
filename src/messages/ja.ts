@@ -96,6 +96,7 @@ export const ja = {
     home: 'ホーム',
     applications: '応募一覧',
     calendar: 'カレンダー',
+    statusOptions: '進捗の選択肢',
     workspaceSettings: 'ワークスペース設定',
     profileSettings: '個人設定',
   },
@@ -227,10 +228,16 @@ export const ja = {
     invalidColor: '色が正しくありません。',
     notFound: '選択肢が見つかりません。画面を再読み込みしてください。',
     lastOne: '選択肢は最低 1 つ必要です。',
-    reassignLabel: (n: number) => `この選択肢は ${n} 件の応募で使われています。削除する前に、変更先の進捗を選んでください。`,
-    reassignRequired: '変更先の進捗を選んでください。',
-    confirmDelete: '変更して削除',
-    confirmDeleteUnused: (label: string) => `「${label}」を削除しますか？`,
+    inUseNoDelete: (n: number) => `${n} 件で使用中のため削除できません`,
+    pendingDelete: '削除予定',
+    undoDelete: '元に戻す',
+    unsaved: '未保存の変更があります',
+    save: '保存',
+    discard: '変更を破棄',
+    saved: '保存しました。',
+    leaveConfirm: '保存していない変更があります。このページを離れますか？',
+    inUseCannotDelete: (label: string) =>
+      `「${label}」は応募で使われているため削除できません。応募一覧で進捗を変更してから削除してください。`,
   },
 
   csvImport: {

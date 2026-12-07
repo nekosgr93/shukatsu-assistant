@@ -1,10 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import {
-  createStatusOption,
-  deleteStatusOption,
-  moveStatusOption,
-  updateStatusOption,
-} from '@/lib/status-options/actions';
+import { saveStatusOptions } from '@/lib/status-options/actions';
+import type { SaveStatusOptionsInput } from '@/lib/status-options/draft';
 import { ja } from '@/messages/ja';
 import { admin, closeAdmin, makeWorkspace } from '../helpers/db';
 import { actAs, createTestUser, deleteTestUser, type TestUser } from '../helpers/users';
@@ -32,77 +28,110 @@ const addApp = async (label: string, stage: number) =>
   (await admin`insert into applications (workspace_id, company, status_option_id, stage)
     values (${ws.id}, 'X', ${ws.options[label]}, ${stage}) returning id`)[0].id as string;
 
-describe('create and update', () => {
-  it('appends a trimmed option and validates input', async () => {
-    await expect(createStatusOption(ws.id, { label: ' カジュアル面談 ', stage: 1, color: 'yellow' })).resolves.toEqual({ ok: true });
-    expect((await options()).at(-1)).toMatchObject({ label: 'カジュアル面談', stage: 1, color: 'yellow' });
+/** 目前的選項原樣轉成 payload（什麼都沒改）。 */
+async function base(): Promise<SaveStatusOptionsInput> {
+  const rows = await options();
+  return { options: rows.map((o) => ({ id: o.id, label: o.label, stage: o.stage, color: o.color })), deleteIds: [] };
+}
+const without = (p: SaveStatusOptionsInput, label: string) => p.options.filter((o) => o.label !== label);
 
-    await expect(createStatusOption(ws.id, { label: '一次面接', stage: 2, color: 'blue' })).resolves.toMatchObject({ error: t.duplicateLabel });
-    await expect(createStatusOption(ws.id, { label: 'x', stage: 7, color: 'blue' })).resolves.toMatchObject({ error: t.invalidStage });
-    await expect(createStatusOption(ws.id, { label: 'x', stage: 1, color: 'neon' })).resolves.toMatchObject({ error: t.invalidColor });
+/** 拒絕的情況：回傳錯誤，且選項完全沒變。 */
+async function expectRejected(input: SaveStatusOptionsInput, error: string) {
+  const before = await options();
+  await expect(saveStatusOptions(ws.id, input)).resolves.toEqual({ ok: false, error });
+  expect(await options()).toEqual(before);
+}
+
+describe('saveStatusOptions', () => {
+  it('saves additions, edits, reorder and deletions in one call', async () => {
+    const p = await base();
+    const opts = without(p, '内定辞退').map((o) =>
+      o.label === '書類審査中' ? { ...o, label: '書類選考', stage: 2, color: 'pink' } : o,
+    );
+    const input = {
+      options: [{ label: ' カジュアル面談 ', stage: 1, color: 'yellow' }, ...opts],
+      deleteIds: [ws.options['内定辞退']],
+    };
+    const res = await saveStatusOptions(ws.id, input);
+    expect(res.ok).toBe(true);
+
+    const rows = await options();
+    expect(rows.map((o) => o.label)).toEqual(['カジュアル面談', ...opts.map((o) => o.label)]);
+    expect(rows.map((o) => o.sort_order)).toEqual(rows.map((_, i) => (i + 1) * 10));
+    expect(rows[0]).toMatchObject({ label: 'カジュアル面談', stage: 1, color: 'yellow' });
+    expect(rows.find((o) => o.id === ws.options['書類審査中'])).toMatchObject({ label: '書類選考', stage: 2, color: 'pink' });
+    expect(rows.some((o) => o.label === '内定辞退')).toBe(false);
+    expect(res.options!.map((o) => [o.id, o.label, o.stage, o.color, o.sortOrder])).toEqual(
+      rows.map((o) => [o.id, o.label, o.stage, o.color, o.sort_order]),
+    );
   });
 
-  it('updates label, stage and color without recalculating applications in use', async () => {
+  it('does not recalculate applications when a stage changes', async () => {
     const app = await addApp('書類審査中', 1);
-    await expect(updateStatusOption(ws.id, ws.options['書類審査中'], { label: '書類選考', stage: 2, color: 'pink' })).resolves.toEqual({ ok: true });
-    const [o] = await admin`select label, stage, color from status_options where id = ${ws.options['書類審査中']}`;
-    expect(o).toEqual({ label: '書類選考', stage: 2, color: 'pink' });
+    const p = await base();
+    p.options = p.options.map((o) => (o.label === '書類審査中' ? { ...o, stage: 2 } : o));
+    await expect(saveStatusOptions(ws.id, p)).resolves.toMatchObject({ ok: true });
     expect((await admin`select stage from applications where id = ${app}`)[0].stage).toBe(1);
-
-    await updateStatusOption(ws.id, ws.options['書類審査中'], { label: '書類選考', stage: null, color: 'pink' });
-    expect((await admin`select stage from status_options where id = ${ws.options['書類審査中']}`)[0].stage).toBeNull();
-  });
-});
-
-describe('moveStatusOption', () => {
-  it('swaps with the neighbour and leaves the first option in place when moving up', async () => {
-    await moveStatusOption(ws.id, ws.options['書類審査中'], 'up');
-    expect((await options()).slice(0, 2).map((o) => o.label)).toEqual(['書類審査中', '未応募']);
-    await moveStatusOption(ws.id, ws.options['書類審査中'], 'up');
-    expect((await options())[0].label).toBe('書類審査中');
-  });
-});
-
-describe('deleteStatusOption', () => {
-  it('deletes an unused option', async () => {
-    await expect(deleteStatusOption(ws.id, ws.options['内定辞退'], null)).resolves.toEqual({ ok: true });
-    expect((await options()).some((o) => o.label === '内定辞退')).toBe(false);
   });
 
-  it('requires a different target for an option in use, then reassigns with history', async () => {
-    const apps = [await addApp('書類審査中', 1), await addApp('書類審査中', 1)];
-    await expect(deleteStatusOption(ws.id, ws.options['書類審査中'], null)).resolves.toMatchObject({ error: t.reassignRequired });
-    await expect(deleteStatusOption(ws.id, ws.options['書類審査中'], ws.options['書類審査中'])).resolves.toMatchObject({
-      error: t.reassignRequired,
-    });
-
-    await expect(deleteStatusOption(ws.id, ws.options['書類審査中'], ws.options['一次面接'])).resolves.toEqual({ ok: true });
-    for (const id of apps) {
-      expect((await admin`select stage, status_option_id from applications where id = ${id}`)[0]).toEqual({
-        stage: 2,
-        status_option_id: ws.options['一次面接'],
-      });
-      expect(await admin`select from_label, to_label from status_changes where application_id = ${id}`).toEqual([
-        { from_label: '書類審査中', to_label: '一次面接' },
-      ]);
-    }
+  it('swaps two labels', async () => {
+    const p = await base();
+    p.options = p.options.map((o) =>
+      o.label === '一次面接' ? { ...o, label: '二次面接' } : o.label === '二次面接' ? { ...o, label: '一次面接' } : o,
+    );
+    await expect(saveStatusOptions(ws.id, p)).resolves.toMatchObject({ ok: true });
+    const rows = await options();
+    expect(rows.find((o) => o.id === ws.options['一次面接'])!.label).toBe('二次面接');
+    expect(rows.find((o) => o.id === ws.options['二次面接'])!.label).toBe('一次面接');
   });
 
-  it('refuses to delete the last option', async () => {
-    const all = await options();
-    for (const o of all.slice(1)) await deleteStatusOption(ws.id, o.id, null);
-    await expect(deleteStatusOption(ws.id, all[0].id, null)).resolves.toMatchObject({ error: t.lastOne });
-    expect(await options()).toHaveLength(1);
+  it('rejects a duplicate label after trimming', async () => {
+    const p = await base();
+    await expectRejected({ ...p, options: [...p.options, { label: ' 内定 ', stage: 4, color: 'green' }] }, t.duplicateLabel);
   });
-});
 
-describe('archived workspace', () => {
-  it('rejects every change', async () => {
+  it('rejects deleting an option in use, writing nothing else either', async () => {
+    await addApp('書類審査中', 1);
+    const p = await base();
+    await expectRejected(
+      {
+        options: [...without(p, '書類審査中'), { label: '新しい進捗', stage: 1, color: 'gray' }],
+        deleteIds: [ws.options['書類審査中']],
+      },
+      t.inUseCannotDelete('書類審査中'),
+    );
+  });
+
+  it('rejects a list that does not match the current options', async () => {
+    const p = await base();
+    const other = await makeWorkspace(U, '別');
+    // 漏掉一個
+    await expectRejected({ ...p, options: without(p, '未応募') }, t.notFound);
+    // 多了別的 workspace 的 id
+    await expectRejected(
+      { ...p, options: [...p.options, { id: other.options['未応募'], label: 'よそ', stage: 0, color: 'gray' }] },
+      t.notFound,
+    );
+    // 同一個 id 出現兩次
+    const first = p.options[0];
+    await expectRejected({ options: p.options, deleteIds: [first.id!] }, t.notFound);
+  });
+
+  it('refuses to leave no options', async () => {
+    const p = await base();
+    await expectRejected({ options: [], deleteIds: p.options.map((o) => o.id!) }, t.lastOne);
+  });
+
+  it('rejects invalid values', async () => {
+    const p = await base();
+    await expectRejected({ ...p, options: [...p.options, { label: 'x', stage: 7, color: 'blue' }] }, t.invalidStage);
+    await expectRejected({ ...p, options: [...p.options, { label: 'x', stage: 1, color: 'neon' }] }, t.invalidColor);
+    await expectRejected({ ...p, options: [...p.options, { label: '  ', stage: 1, color: 'gray' }] }, t.labelRequired);
+  });
+
+  it('is rejected in an archived workspace', async () => {
+    const p = await base();
     await admin`update workspaces set archived_at = now() where id = ${ws.id}`;
-    const readOnly = { ok: false, error: ja.workspace.archivedReadOnly };
-    await expect(createStatusOption(ws.id, { label: 'y', stage: 1, color: 'gray' })).resolves.toMatchObject(readOnly);
-    await expect(updateStatusOption(ws.id, ws.options['未応募'], { label: 'z', stage: 0, color: 'gray' })).resolves.toMatchObject(readOnly);
-    await expect(moveStatusOption(ws.id, ws.options['書類審査中'], 'up')).resolves.toMatchObject(readOnly);
-    await expect(deleteStatusOption(ws.id, ws.options['内定辞退'], null)).resolves.toMatchObject(readOnly);
+    await expectRejected(p, ja.workspace.archivedReadOnly);
   });
 });
