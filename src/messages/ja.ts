@@ -299,6 +299,20 @@ export const ja = {
     imported: (n: number) => `${n} 件をインポートしました。`,
   },
 
+  calendar: {
+    today: '今日',
+    prev: '前へ',
+    next: '次へ',
+    month: '月',
+    week: '週',
+    viewSwitch: '表示切り替え',
+    weekdays: ['月', '火', '水', '木', '金', '土', '日'],
+    more: (n: number) => `他 ${n} 件`,
+    addOn: (day: string) => `${day} に予定を追加`,
+    monthTitle: (y: number, m: number) => `${y}年${m}月`,
+    dayTitle: (y: number, m: number, d: number) => `${y}年${m}月${d}日`,
+  },
+
   events: {
     kinds: {
       casual: 'カジュアル面談',
