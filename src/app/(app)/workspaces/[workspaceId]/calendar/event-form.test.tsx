@@ -65,6 +65,13 @@ function setup({ events = [] as CalendarEvent[], readOnly = false } = {}) {
 const dialog = () => screen.getByRole('dialog', { name: f.createTitle });
 const field = (name: string) => within(screen.getByRole('dialog')).getByLabelText(name) as HTMLInputElement;
 
+/** 應募選擇器的按鈕：名稱是「応募 + 目前選的項目」。 */
+const picker = () => within(screen.getByRole('dialog')).getByRole('button', { name: new RegExp(`^${f.application}`) });
+const optionNames = () =>
+  within(screen.getByRole('listbox'))
+    .getAllByRole('option')
+    .map((o) => o.textContent);
+
 async function openCreateAt(slot = '12/9 10:00') {
   await userEvent.click(screen.getByRole('button', { name: slot }));
   return dialog();
@@ -113,23 +120,61 @@ describe('creating an event', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it('links and unlinks an application, and filters by company', async () => {
+  it('searches applications by company or job title inside the picker', async () => {
     setup();
     await openCreateAt();
-    await userEvent.type(field(f.applicationSearch), 'B');
-    const select = field(f.application) as unknown as HTMLSelectElement;
-    expect([...select.options].map((o) => o.text)).toEqual([f.noApplication, 'B社']);
-    await userEvent.clear(field(f.applicationSearch));
-    await userEvent.selectOptions(select, 'app1');
-    await userEvent.click(screen.getByRole('button', { name: f.save }));
-    expect(create.mock.calls[0][1].applicationId).toBe('app1');
+    await userEvent.click(picker());
+    const search = screen.getByRole('combobox', { name: f.applicationSearch });
+    expect(document.activeElement).toBe(search);
+    expect(optionNames()).toEqual([f.noApplication, 'A社（エンジニア）', 'B社']);
+    await userEvent.type(search, 'エンジ');
+    expect(optionNames()).toEqual([f.noApplication, 'A社（エンジニア）']);
+    await userEvent.clear(search);
+    await userEvent.type(search, 'b');
+    expect(optionNames()).toEqual([f.noApplication, 'B社']);
+    await userEvent.clear(search);
+    await userEvent.type(search, 'zzz');
+    expect(optionNames()).toEqual([f.noApplication]);
+    expect(screen.getByText(f.applicationNoMatch)).toBeTruthy();
+  });
 
-    create.mockClear();
-    await openCreateAt('12/9 11:00');
-    await userEvent.selectOptions(field(f.application), 'app1');
-    await userEvent.selectOptions(field(f.application), '');
+  it('picks the first match with Enter, without submitting the form', async () => {
+    setup();
+    await openCreateAt();
+    await userEvent.click(picker());
+    await userEvent.type(screen.getByRole('combobox', { name: f.applicationSearch }), 'B{Enter}');
+    expect(create).not.toHaveBeenCalled();
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(picker().textContent).toContain('B社');
+    expect(document.activeElement).toBe(picker());
     await userEvent.click(screen.getByRole('button', { name: f.save }));
-    expect(create.mock.calls[0][1].applicationId).toBeNull();
+    expect(create.mock.calls[0][1].applicationId).toBe('app2');
+  });
+
+  it('moves through the options with the arrow keys', async () => {
+    setup();
+    await openCreateAt();
+    await userEvent.click(picker());
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}{Enter}');
+    expect(picker().textContent).toContain('A社（エンジニア）');
+  });
+
+  it('closes the picker with Escape but keeps the form open', async () => {
+    setup();
+    await openCreateAt();
+    await userEvent.click(picker());
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(dialog()).toBeTruthy();
+    expect(document.activeElement).toBe(picker());
+  });
+
+  it('closes the picker when clicking elsewhere in the form', async () => {
+    setup();
+    await openCreateAt();
+    await userEvent.click(picker());
+    await userEvent.click(field(f.note));
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 
   it('does not close when clicking outside, so typed values are kept', async () => {
@@ -214,9 +259,25 @@ describe('event card', () => {
     await userEvent.click(screen.getByRole('button', { name: ja.events.edit }));
     expect(screen.getByRole('dialog', { name: f.editTitle })).toBeTruthy();
     expect(field(f.start).value).toBe('2026-12-09T10:00');
-    expect((field(f.application) as unknown as HTMLSelectElement).value).toBe('app1');
+    expect(picker().textContent).toContain('A社（エンジニア）');
     await userEvent.click(screen.getByRole('button', { name: f.save }));
-    expect(update).toHaveBeenCalledWith('w', 'e1', expect.objectContaining({ kind: 'first', format: 'online', note: '面接官：田中' }));
+    expect(update).toHaveBeenCalledWith(
+      'w',
+      'e1',
+      expect.objectContaining({ kind: 'first', applicationId: 'app1', format: 'online', note: '面接官：田中' }),
+    );
+  });
+
+  it('unlinks the application by choosing なし', async () => {
+    setup({ events: [event] });
+    await openCard();
+    await userEvent.click(screen.getByRole('button', { name: ja.events.edit }));
+    await userEvent.click(picker());
+    expect(screen.getByRole('option', { name: 'A社（エンジニア）' }).getAttribute('aria-selected')).toBe('true');
+    await userEvent.click(screen.getByRole('option', { name: f.noApplication }));
+    expect(picker().textContent).toContain(f.noApplication);
+    await userEvent.click(screen.getByRole('button', { name: f.save }));
+    expect(update.mock.calls[0][2].applicationId).toBeNull();
   });
 
   it('deletes only after confirming', async () => {

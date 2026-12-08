@@ -8,6 +8,7 @@ import { addMinutesLocal, utcToLocal, type LocalDateTime } from '@/lib/events/ti
 import type { ApplicationChoice, CalendarEvent, EventInput, EventResult } from '@/lib/events/types';
 import { safeCall } from '@/lib/safe-call';
 import { ja } from '@/messages/ja';
+import { ApplicationPicker } from './application-picker';
 
 const t = ja.events;
 const f = t.form;
@@ -60,7 +61,6 @@ export function EventFormDialog({
   onSaved: (res: EventResult) => void;
 }) {
   const [values, setValues] = useState<EventInput>(() => initialValues(target, timezone));
-  const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<EventInput>) => setValues((v) => ({ ...v, ...patch }));
@@ -73,9 +73,6 @@ export function EventFormDialog({
       set({ start });
     }
   };
-
-  const q = search.trim().toLowerCase();
-  const choices = applications.filter((a) => a.id === values.applicationId || !q || a.company.toLowerCase().includes(q));
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -127,25 +124,11 @@ export function EventFormDialog({
               ))}
             </Select>
           </Field>
-          <div className="space-y-1">
-            <Field label={f.application}>
-              <Select value={values.applicationId ?? ''} onChange={(e) => set({ applicationId: e.target.value || null })}>
-                <option value="">{f.noApplication}</option>
-                {choices.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.jobTitle ? `${a.company}（${a.jobTitle}）` : a.company}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Input
-              type="search"
-              aria-label={f.applicationSearch}
-              placeholder={f.applicationSearch}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+          <ApplicationPicker
+            applications={applications}
+            value={values.applicationId}
+            onChange={(applicationId) => set({ applicationId })}
+          />
           <Field label={f.counterpart}>
             <Input placeholder={f.counterpartHint} value={values.counterpart} onChange={(e) => set({ counterpart: e.target.value })} />
           </Field>

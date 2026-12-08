@@ -334,7 +334,7 @@ action 的流程：
 - Task 4：`ActionError`／`toError` 照其他 actions 模組的做法各自保留一份，沒有抽成共用檔。
 - Task 5：`WeekGrid`、`MonthGrid` 收 `date`（不是日期陣列），共用 `GridProps`。月檢視點空白處的按鈕蓋滿整格，名稱是 `ja.calendar.addOn('12/9')`（按鈕不能巢狀）。
 - Task 6：
-  - 應募選擇用原生 `<select>`，加上一個依公司名稱過濾選項的輸入框，沒有自己做 combobox；已選的應募一定保留在選項裡。
+  - 應募選擇原本用原生 `<select>` 加過濾輸入框；PR 後依使用者要求改成自製的選擇器（`application-picker.tsx`）：按鈕打開後，搜尋框在清單上方，可搜公司名和職種，「なし」固定在最上面，方向鍵／Enter／Esc 操作。
   - 相手的範例文字放在 placeholder：放在 `Field` 的 hint 會被算進 label 的名稱。
   - 測試用 `fireEvent.change` 設定 datetime-local 的值：瀏覽器只在值完整時送出 change，jsdom 逐字輸入會變成空值。
 - Task 7：補上計畫漏掉的規則（`phase_1.md` 的「更新日」：連結的行程變更時，應募的 updated_at 也要更新）。新增 `supabase/migrations/20261210000002_events_touch_application.sql`（security definer trigger），並在 `tests/db/events.test.ts` 加上測試。
