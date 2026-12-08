@@ -1,0 +1,232 @@
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { changeStatus } from '@/lib/applications/actions';
+import { createEvent, deleteEvent, updateEvent } from '@/lib/events/actions';
+import type { CalendarEvent, EventResult } from '@/lib/events/types';
+import { ja } from '@/messages/ja';
+import { CalendarView } from './calendar-view';
+
+vi.mock('@/lib/events/actions', () => ({ createEvent: vi.fn(), updateEvent: vi.fn(), deleteEvent: vi.fn() }));
+vi.mock('@/lib/applications/actions', () => ({ changeStatus: vi.fn() }));
+const refresh = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+
+const create = vi.mocked(createEvent);
+const update = vi.mocked(updateEvent);
+const del = vi.mocked(deleteEvent);
+const change = vi.mocked(changeStatus);
+
+const f = ja.events.form;
+
+const event: CalendarEvent = {
+  id: 'e1',
+  kind: 'first',
+  applicationId: 'app1',
+  company: 'A社',
+  counterpart: '',
+  startsAt: '2026-12-09T01:00:00.000Z',
+  endsAt: '2026-12-09T02:00:00.000Z',
+  format: 'online',
+  location: 'https://meet.example/x',
+  note: '面接官：田中',
+};
+
+beforeEach(() => {
+  create.mockResolvedValue({ ok: true, event });
+  update.mockResolvedValue({ ok: true, event });
+  del.mockResolvedValue({ ok: true });
+  change.mockResolvedValue({ ok: true, rows: [] });
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  vi.restoreAllMocks();
+});
+
+function setup({ events = [] as CalendarEvent[], readOnly = false } = {}) {
+  render(
+    <CalendarView
+      workspaceId="w"
+      readOnly={readOnly}
+      timezone="Asia/Tokyo"
+      today="2026-12-08"
+      view="week"
+      date="2026-12-09"
+      events={events}
+      applications={[
+        { id: 'app1', company: 'A社', jobTitle: 'エンジニア' },
+        { id: 'app2', company: 'B社', jobTitle: '' },
+      ]}
+    />,
+  );
+}
+
+const dialog = () => screen.getByRole('dialog', { name: f.createTitle });
+const field = (name: string) => within(screen.getByRole('dialog')).getByLabelText(name) as HTMLInputElement;
+
+async function openCreateAt(slot = '12/9 10:00') {
+  await userEvent.click(screen.getByRole('button', { name: slot }));
+  return dialog();
+}
+
+/** datetime-local：瀏覽器只在值完整時送出 change，所以直接設定整個值。 */
+function setValue(el: HTMLInputElement, value: string) {
+  fireEvent.change(el, { target: { value } });
+}
+
+describe('creating an event', () => {
+  it('fills the clicked time and one hour later', async () => {
+    setup();
+    await openCreateAt();
+    expect(field(f.start).value).toBe('2026-12-09T10:00');
+    expect(field(f.end).value).toBe('2026-12-09T11:00');
+  });
+
+  it('moves the end with the start, keeping the length', async () => {
+    setup();
+    await openCreateAt();
+    setValue(field(f.start), '2026-12-09T13:00');
+    expect(field(f.end).value).toBe('2026-12-09T14:00');
+    setValue(field(f.end), '2026-12-09T15:30');
+    setValue(field(f.start), '2026-12-09T14:00');
+    expect(field(f.end).value).toBe('2026-12-09T16:30');
+  });
+
+  it('sends the input, with the application optional', async () => {
+    setup();
+    await openCreateAt();
+    await userEvent.selectOptions(field(f.kind), ja.events.kinds.agent);
+    await userEvent.type(field(f.counterpart), '  doda 山田さん ');
+    await userEvent.click(screen.getByRole('button', { name: f.save }));
+    expect(create).toHaveBeenCalledWith('w', {
+      kind: 'agent',
+      applicationId: null,
+      counterpart: 'doda 山田さん',
+      start: '2026-12-09T10:00',
+      end: '2026-12-09T11:00',
+      format: null,
+      location: '',
+      note: '',
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('links and unlinks an application, and filters by company', async () => {
+    setup();
+    await openCreateAt();
+    await userEvent.type(field(f.applicationSearch), 'B');
+    const select = field(f.application) as unknown as HTMLSelectElement;
+    expect([...select.options].map((o) => o.text)).toEqual([f.noApplication, 'B社']);
+    await userEvent.clear(field(f.applicationSearch));
+    await userEvent.selectOptions(select, 'app1');
+    await userEvent.click(screen.getByRole('button', { name: f.save }));
+    expect(create.mock.calls[0][1].applicationId).toBe('app1');
+
+    create.mockClear();
+    await openCreateAt('12/9 11:00');
+    await userEvent.selectOptions(field(f.application), 'app1');
+    await userEvent.selectOptions(field(f.application), '');
+    await userEvent.click(screen.getByRole('button', { name: f.save }));
+    expect(create.mock.calls[0][1].applicationId).toBeNull();
+  });
+
+  it('keeps the dialog and the values when saving fails', async () => {
+    create.mockResolvedValue({ ok: false, error: 'だめ' });
+    setup();
+    await openCreateAt();
+    await userEvent.type(field(f.note), 'メモ');
+    await userEvent.click(screen.getByRole('button', { name: f.save }));
+    expect(within(dialog()).getByRole('alert').textContent).toBe('だめ');
+    expect(field(f.note).value).toBe('メモ');
+  });
+});
+
+describe('status prompt', () => {
+  const suggested: EventResult = {
+    ok: true,
+    event,
+    suggestion: { applicationId: 'app1', option: { id: 'opt1', label: '一次面接', stage: 2, color: 'purple', sortOrder: 40 } },
+  };
+
+  it('changes the status only when confirmed', async () => {
+    create.mockResolvedValue(suggested);
+    setup();
+    await openCreateAt();
+    await userEvent.click(screen.getByRole('button', { name: f.save }));
+    const prompt = screen.getByRole('alertdialog');
+    expect(prompt.textContent).toContain(ja.events.statusPrompt('一次面接'));
+    await userEvent.click(within(prompt).getByRole('button', { name: ja.events.statusChange }));
+    expect(change).toHaveBeenCalledWith('w', ['app1'], 'opt1');
+    expect(screen.getByRole('status').textContent).toBe(ja.events.statusChanged);
+  });
+
+  it('does nothing when declined', async () => {
+    create.mockResolvedValue(suggested);
+    setup();
+    await openCreateAt();
+    await userEvent.click(screen.getByRole('button', { name: f.save }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: ja.events.statusKeep }));
+    expect(change).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+});
+
+describe('event card', () => {
+  const openCard = async () => userEvent.click(screen.getByRole('button', { name: '10:00 A社｜一次面接' }));
+
+  it('shows the details and links to the application', async () => {
+    setup({ events: [event] });
+    await openCard();
+    const card = screen.getByRole('dialog', { name: 'A社｜一次面接' });
+    expect(card.textContent).toContain('面接官：田中');
+    expect(within(card).getByRole('link', { name: 'https://meet.example/x' })).toBeTruthy();
+    expect(within(card).getByRole('link', { name: ja.events.openApplication }).getAttribute('href')).toBe(
+      '/workspaces/w/applications?app=app1',
+    );
+  });
+
+  it('has no application link without an application', async () => {
+    setup({ events: [{ ...event, applicationId: null, company: null, counterpart: 'doda' }] });
+    await userEvent.click(screen.getByRole('button', { name: '10:00 doda｜一次面接' }));
+    expect(screen.queryByRole('link', { name: ja.events.openApplication })).toBeNull();
+  });
+
+  it('closes with Escape', async () => {
+    setup({ events: [event] });
+    await openCard();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('edits with the current values', async () => {
+    setup({ events: [event] });
+    await openCard();
+    await userEvent.click(screen.getByRole('button', { name: ja.events.edit }));
+    expect(screen.getByRole('dialog', { name: f.editTitle })).toBeTruthy();
+    expect(field(f.start).value).toBe('2026-12-09T10:00');
+    expect((field(f.application) as unknown as HTMLSelectElement).value).toBe('app1');
+    await userEvent.click(screen.getByRole('button', { name: f.save }));
+    expect(update).toHaveBeenCalledWith('w', 'e1', expect.objectContaining({ kind: 'first', format: 'online', note: '面接官：田中' }));
+  });
+
+  it('deletes only after confirming', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    setup({ events: [event] });
+    await openCard();
+    await userEvent.click(screen.getByRole('button', { name: ja.events.delete }));
+    expect(del).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    await userEvent.click(screen.getByRole('button', { name: ja.events.delete }));
+    expect(del).toHaveBeenCalledWith('w', 'e1');
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('is read-only in an archived workspace', async () => {
+    setup({ events: [event], readOnly: true });
+    await openCard();
+    expect(screen.queryByRole('button', { name: ja.events.edit })).toBeNull();
+    expect(screen.queryByRole('button', { name: ja.events.delete })).toBeNull();
+  });
+});
