@@ -13,9 +13,11 @@
     "db:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-db-schema.mjs"
   },
   "dependencies": {
+    "@date-fns/tz": "^1.5.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-table": "^9.3.1",
+    "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.0",
     "papaparse": "5.7.1",
