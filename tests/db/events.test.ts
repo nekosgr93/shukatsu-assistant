@@ -160,3 +160,37 @@ describe('loadCalendarPage', () => {
     expect(page.applications.map((a) => a.company)).toEqual(['A社', 'B社']);
   });
 });
+
+describe('application updated_at', () => {
+  it('is touched when a linked event is created, changed or deleted', async () => {
+    const a = await addApp('A社');
+    const b = await addApp('B社');
+    // applications 自己的 trigger 會把 updated_at 設成 now()，所以比較前後的值。
+    const stamps = async () =>
+      Object.fromEntries(
+        (await admin`select id, updated_at from applications where id in (${a}, ${b})`).map((r) => [r.id, r.updated_at.getTime()]),
+      ) as Record<string, number>;
+    const changed = async (before: Record<string, number>) => {
+      const after = await stamps();
+      return { a: after[a] > before[a], b: after[b] > before[b] };
+    };
+
+    let before = await stamps();
+    const { event } = await createEvent(ws.id, input({ applicationId: a }));
+    expect(await changed(before)).toEqual({ a: true, b: false });
+
+    // 連結改到 B：A、B 都更新
+    before = await stamps();
+    await updateEvent(ws.id, event!.id, input({ applicationId: b }));
+    expect(await changed(before)).toEqual({ a: true, b: true });
+
+    before = await stamps();
+    await deleteEvent(ws.id, event!.id);
+    expect(await changed(before)).toEqual({ a: false, b: true });
+
+    // 沒有連結應募的行程不影響
+    before = await stamps();
+    await createEvent(ws.id, input({ kind: 'agent' }));
+    expect(await changed(before)).toEqual({ a: false, b: false });
+  });
+});

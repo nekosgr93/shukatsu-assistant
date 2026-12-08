@@ -42,7 +42,7 @@
 **Interfaces:**
 - Produces：Drizzle 的 `events` 表，欄位 `id, workspaceId, kind, applicationId, counterpart, startsAt, endsAt, format, location, note, createdAt, updatedAt`（時間用 `mode: 'string'`）。
 
-- [ ] **Step 1: 寫 migration**
+- [x] **Step 1: 寫 migration**
   - `alter table applications add constraint applications_workspace_id_id_key unique (workspace_id, id)`。
   - `create table public.events`：
     - 欄位照 spec 的資料表。
@@ -53,9 +53,9 @@
   - `updated_at` trigger 用現有的 `public.set_updated_at()`。
   - RLS 四條 policy 照 applications 的寫法：select 用 `is_workspace_owner`，insert、update、delete 用 `is_workspace_writable`。
   - 權限：`revoke all … from anon, authenticated`；`grant select, insert, delete`；`grant update (kind, application_id, counterpart, starts_at, ends_at, format, location, note)`。
-- [ ] **Step 2: 更新 `schema.ts`**，加入 `events`（kind、format 用 `text(..., { enum })`）。
-- [ ] **Step 3: 套用並比對**：`supabase migration up`，接著 `pnpm db:check`。Expected：沒有差異。
-- [ ] **Step 4: Commit** `feat(events): add the events table`
+- [x] **Step 2: 更新 `schema.ts`**，加入 `events`（kind、format 用 `text(..., { enum })`）。
+- [x] **Step 3: 套用並比對**：`supabase migration up`，接著 `pnpm db:check`。Expected：沒有差異。
+- [x] **Step 4: Commit** `feat(events): add the events table`
 
 ### Task 2: 日期與時區函式
 
@@ -75,7 +75,7 @@
   - `shiftDate(view: CalendarView, date: LocalDate, dir: -1 | 1): LocalDate`：週 ±7 天，月 ±1 個月（1/31 → 2/28）。
   - `parseCalendarParams(sp: { view?: string; date?: string }, today: LocalDate): { view: CalendarView; date: LocalDate }`
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 ```ts
 expect(localToUtc('2026-12-09T10:00', 'Asia/Tokyo')).toBe('2026-12-09T01:00:00.000Z');
@@ -98,10 +98,10 @@ expect(parseCalendarParams({ view: 'year', date: 'abc' }, '2026-12-09')).toEqual
 expect(parseCalendarParams({ view: 'month', date: '2026-02-30' }, '2026-12-09')).toEqual({ view: 'month', date: '2026-12-09' });
 ```
 
-- [ ] **Step 2: 執行**：`pnpm vitest run src/lib/events/time.test.ts`，Expected：FAIL（模組不存在）。
-- [ ] **Step 3: 實作**：用 date-fns 的 `addDays`、`startOfWeek({ weekStartsOn: 1 })`、`addMonths` 等，時區轉換用 `@date-fns/tz` 的 `TZDate`。
-- [ ] **Step 4: 執行**：同上，Expected：PASS。
-- [ ] **Step 5: Commit** `feat(events): add date and timezone helpers`
+- [x] **Step 2: 執行**：`pnpm vitest run src/lib/events/time.test.ts`，Expected：FAIL（模組不存在）。
+- [x] **Step 3: 實作**：用 date-fns 的 `addDays`、`startOfWeek({ weekStartsOn: 1 })`、`addMonths` 等，時區轉換用 `@date-fns/tz` 的 `TZDate`。
+- [x] **Step 4: 執行**：同上，Expected：PASS。
+- [x] **Step 5: Commit** `feat(events): add date and timezone helpers`
 
 ### Task 3: 常數、重疊排版、進捗建議
 
@@ -126,7 +126,7 @@ expect(parseCalendarParams({ view: 'month', date: '2026-02-30' }, '2026-12-09'))
 2. 找出對應選項：先找 label 等於 `ja.events.kinds[kind]` 的選項；找不到時，找 stage 等於 `{ first: 2, second: 2, final: 3 }[kind]` 的選項中 sortOrder 最小的。
 3. 對應選項的 sortOrder 大於目前選項的 sortOrder 才回傳，否則回傳 null。
 
-- [ ] **Step 1: 寫失敗的測試**（options 用 `DEFAULT_STATUS_OPTIONS` 加上 id）
+- [x] **Step 1: 寫失敗的測試**（options 用 `DEFAULT_STATUS_OPTIONS` 加上 id）
   - `suggest`：
     - 「書類審査中」＋ first → 「一次面接」。
     - 「一次面接」＋ second → 「二次面接」。
@@ -139,10 +139,10 @@ expect(parseCalendarParams({ view: 'month', date: '2026-02-30' }, '2026-12-09'))
     - A 10:00–11:00、B 11:00–12:00 → 都是 `cols: 1`。
     - 單獨一筆 → `{ col: 0, cols: 1 }`。
   - `placeInDay('2026-12-09T23:00', '2026-12-10T01:00')` → `{ day: '2026-12-09', startMin: 1380, endMin: 1440 }`。
-- [ ] **Step 2: 執行**：`pnpm vitest run src/lib/events`，Expected：FAIL。
-- [ ] **Step 3: 實作** 上面的三個檔案與 ja 文字。
-- [ ] **Step 4: 執行**：同上，Expected：PASS。
-- [ ] **Step 5: Commit** `feat(events): add event kinds, day layout and status suggestion`
+- [x] **Step 2: 執行**：`pnpm vitest run src/lib/events`，Expected：FAIL。
+- [x] **Step 3: 實作** 上面的三個檔案與 ja 文字。
+- [x] **Step 4: 執行**：同上，Expected：PASS。
+- [x] **Step 5: Commit** `feat(events): add event kinds, day layout and status suggestion`
 
 ### Task 4: server：查詢與新增／編輯／刪除
 
@@ -183,7 +183,7 @@ action 的流程：
 
 錯誤處理沿用 applications/actions.ts 的 `ActionError`／`toError` 寫法。如果要共用，把它們搬到 `src/lib/action-errors.ts`，applications 那邊也改成引用。
 
-- [ ] **Step 1: 寫失敗的 db 測試**（照 `tests/db/status-options.test.ts` 的寫法：`createTestUser`、`makeWorkspace`、`admin`）：
+- [x] **Step 1: 寫失敗的 db 測試**（照 `tests/db/status-options.test.ts` 的寫法：`createTestUser`、`makeWorkspace`、`admin`）：
   - `creates an event and stores UTC`：`start: '2026-12-09T10:00'`（Asia/Tokyo）→ DB 的 `starts_at` 是 `2026-12-09T01:00Z`；回傳的 event 帶 company。
   - `creates an agent meeting without an application`：applicationId null、counterpart 'doda 山田さん' → ok，沒有 suggestion。
   - `suggests the next status`：應募在「書類審査中」，新增 first → `suggestion.option.label === '一次面接'`；應募的進捗不變。
@@ -201,10 +201,10 @@ action 的流程：
     - 別的 workspace 的 eventId → `notFound`。
   - `deletes events with their application`：用 admin 刪除應募 → 它的行程也不見了。
   - `loadCalendarPage returns events overlapping the range`：週檢視時，前一週日曜 23:00–翌 1:00 的行程要包含在內，範圍外的不包含。這個測試要 mock `next/navigation` 的 `notFound`，照現有 db 測試的方式。
-- [ ] **Step 2: 執行**：`pnpm vitest run tests/db/events.test.ts`，Expected：FAIL。
-- [ ] **Step 3: 實作** types、schemas、queries、actions。
-- [ ] **Step 4: 執行**：同上，Expected：PASS。接著跑 `pnpm test`，確認 applications 的測試仍然全部通過（如果搬了 toError）。
-- [ ] **Step 5: Commit** `feat(events): add event queries and actions`
+- [x] **Step 2: 執行**：`pnpm vitest run tests/db/events.test.ts`，Expected：FAIL。
+- [x] **Step 3: 實作** types、schemas、queries、actions。
+- [x] **Step 4: 執行**：同上，Expected：PASS。接著跑 `pnpm test`，確認 applications 的測試仍然全部通過（如果搬了 toError）。
+- [x] **Step 5: Commit** `feat(events): add event queries and actions`
 
 ### Task 5: 行事曆畫面（顯示）
 
@@ -241,7 +241,7 @@ action 的流程：
 - chip 文字：`(company ?? counterpart ?? '') ｜ 種類`，前面加上開始時間 `HH:mm`；company 和 counterpart 都空時只顯示種類。顏色依種類（agent 和面試用不同顏色）。
 - 今天的那一欄或那一格要標示出來。
 
-- [ ] **Step 1: 寫失敗的 component 測試**
+- [x] **Step 1: 寫失敗的 component 測試**
   - 週檢視：
     - 顯示 7 個日期標題。
     - 一筆 `A社｜一次面接` 顯示為 `10:00 A社｜一次面接`（timezone Asia/Tokyo，startsAt `2026-12-09T01:00:00.000Z`）。
@@ -251,10 +251,10 @@ action 的流程：
     - 「他 2 件」連到 `?view=week&date=2026-12-09`。
   - 「次へ」在週檢視時連到 `?view=week&date=2026-12-16`。
   - readOnly 時，點空白格不會呼叫 `onSlotClick`；月檢視不顯示可點的按鈕。
-- [ ] **Step 2: 執行**：`pnpm vitest run "src/app/(app)/workspaces/[workspaceId]/calendar"`，Expected：FAIL。
-- [ ] **Step 3: 實作** page 和元件。page 照 applications/page.tsx 的寫法：讀 `searchParams` 後呼叫 `loadCalendarPage`。
-- [ ] **Step 4: 執行**：同上，Expected：PASS。
-- [ ] **Step 5: Commit** `feat(calendar): render month and week views`
+- [x] **Step 2: 執行**：`pnpm vitest run "src/app/(app)/workspaces/[workspaceId]/calendar"`，Expected：FAIL。
+- [x] **Step 3: 實作** page 和元件。page 照 applications/page.tsx 的寫法：讀 `searchParams` 後呼叫 `loadCalendarPage`。
+- [x] **Step 4: 執行**：同上，Expected：PASS。
+- [x] **Step 5: Commit** `feat(calendar): render month and week views`
 
 ### Task 6: 新增、編輯、刪除與進捗詢問（操作）
 
@@ -287,7 +287,7 @@ action 的流程：
   - 有 applicationId 時有「応募を開く」，連到 `/workspaces/[id]/applications?app=<id>`。
 - **進捗詢問**：確定 → `changeStatus` → 顯示 `statusChanged`；取消 → 什麼都不做。
 
-- [ ] **Step 1: 寫失敗的 component 測試**（mock 上面列的 actions 和 `next/navigation`）
+- [x] **Step 1: 寫失敗的 component 測試**（mock 上面列的 actions 和 `next/navigation`）
   - 點週檢視 `12/9 10:00` 那一格 → 表單出現，開始是 `2026-12-09T10:00`、結束是 `2026-12-09T11:00`。
   - 開始改成 `2026-12-09T13:00` → 結束變成 `2026-12-09T14:00`。
   - 結束改成 11:30 後，再把開始改成 12:00 → 結束是 13:30（保持 90 分）。
@@ -297,17 +297,17 @@ action 的流程：
   - 點行程 → 卡片顯示「応募を開く」，連結是 `/workspaces/w/applications?app=app1`；沒有 applicationId 時不顯示。
   - 卡片按「刪除」→ confirm 為 true 時呼叫 `deleteEvent`；為 false 時不呼叫。
   - readOnly：卡片沒有編輯和刪除。
-- [ ] **Step 2: 執行**：`pnpm vitest run "src/app/(app)/workspaces/[workspaceId]/calendar"`，Expected：FAIL。
-- [ ] **Step 3: 實作**。
-- [ ] **Step 4: 執行**：同上，Expected：PASS。
-- [ ] **Step 5: Commit** `feat(calendar): create, edit and delete events from the calendar`
+- [x] **Step 2: 執行**：`pnpm vitest run "src/app/(app)/workspaces/[workspaceId]/calendar"`，Expected：FAIL。
+- [x] **Step 3: 實作**。
+- [x] **Step 4: 執行**：同上，Expected：PASS。
+- [x] **Step 5: Commit** `feat(calendar): create, edit and delete events from the calendar`
 
 ### Task 7: 規格同步與整體檢查
 
 **Files:**
 - Modify: `phase_1.md`
 
-- [ ] **Step 1: 改寫 `phase_1.md`**：
+- [x] **Step 1: 改寫 `phase_1.md`**：
   - 第 5 節：
     - 「面試」改成「行程」，種類加上エージェント面談。
     - 應募改成選填，加上「相手」欄位，形式改成選填。
@@ -317,12 +317,25 @@ action 的流程：
     - 一週從月曜開始。
     - 「即將到來清單」和 Email 提醒保留，用語從「面試」改成「行程」。
   - 第 8 節行事曆那一列，以及第 9 節資料表（interviews 改成 events，列出欄位）。
-- [ ] **Step 2: 整體檢查**：`pnpm exec tsc --noEmit`、`pnpm lint`、`pnpm test`、`pnpm build` 全部通過。
-- [ ] **Step 3: 手動確認交給使用者**：
+- [x] **Step 2: 整體檢查**：`pnpm exec tsc --noEmit`、`pnpm lint`、`pnpm test`、`pnpm build` 全部通過。
+- [x] **Step 3: 手動確認交給使用者**：
   - 月檢視和週檢視的切換、前後移動。
   - 點空白處新增、點行程編輯或刪除。
   - 跨午夜的行程、重疊的行程。
   - 進捗詢問。
   - 「応募を開く」能打開應募詳細側欄。
   - 封存的 workspace 只能看。
-- [ ] **Step 4: Commit** `docs: update phase_1 section 5 for calendar events`
+- [x] **Step 4: Commit** `docs: update phase_1 section 5 for calendar events`
+
+## 實作差異
+
+- Task 1：本機的 supabase CLI 不在 PATH，改用 `pnpm exec supabase`（Docker Desktop 和 `supabase start` 要先開）。
+- Task 2：`time.ts` 多了 `toIso()`：Drizzle 的 `mode: 'string'` 回傳 `'2026-12-09 01:00:00+00'`，`CalendarEvent` 要的是 ISO。
+- Task 4：`ActionError`／`toError` 照其他 actions 模組的做法各自保留一份，沒有抽成共用檔。
+- Task 5：`WeekGrid`、`MonthGrid` 收 `date`（不是日期陣列），共用 `GridProps`。月檢視點空白處的按鈕蓋滿整格，名稱是 `ja.calendar.addOn('12/9')`（按鈕不能巢狀）。
+- Task 6：
+  - 應募選擇用原生 `<select>`，加上一個依公司名稱過濾選項的輸入框，沒有自己做 combobox；已選的應募一定保留在選項裡。
+  - 相手的範例文字放在 placeholder：放在 `Field` 的 hint 會被算進 label 的名稱。
+  - 測試用 `fireEvent.change` 設定 datetime-local 的值：瀏覽器只在值完整時送出 change，jsdom 逐字輸入會變成空值。
+- Task 7：補上計畫漏掉的規則（`phase_1.md` 的「更新日」：連結的行程變更時，應募的 updated_at 也要更新）。新增 `supabase/migrations/20261210000002_events_touch_application.sql`（security definer trigger），並在 `tests/db/events.test.ts` 加上測試。
+- Step 3 的手動確認交給使用者。
