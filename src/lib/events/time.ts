@@ -27,6 +27,11 @@ function toInstant(iso: string): number {
   return new Date(normalized).getTime();
 }
 
+/** DB 的 timestamptz 字串 → ISO（UTC）。 */
+export function toIso(ts: string): string {
+  return new Date(toInstant(ts)).toISOString();
+}
+
 export function localToUtc(local: LocalDateTime, tz: string): string {
   const n = naive(local);
   const zoned = new TZDate(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes(), tz);

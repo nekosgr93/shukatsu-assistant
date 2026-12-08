@@ -313,6 +313,15 @@ export const ja = {
       onsite: '対面',
       phone: '電話',
     },
+    invalidKind: '種類を選んでください。',
+    invalidFormat: '形式を選び直してください。',
+    invalidTime: '日時を正しく入力してください。',
+    endBeforeStart: '終了は開始より後にしてください。',
+    counterpartTooLong: '相手は 100 文字以内で入力してください。',
+    locationTooLong: 'リンク・場所は 2000 文字以内で入力してください。',
+    noteTooLong: 'メモは 5000 文字以内で入力してください。',
+    notFound: '予定が見つかりません。',
+    applicationNotFound: '応募が見つかりません。',
   },
 
   placeholder: {
