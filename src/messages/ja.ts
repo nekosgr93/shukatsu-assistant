@@ -299,6 +299,22 @@ export const ja = {
     imported: (n: number) => `${n} 件をインポートしました。`,
   },
 
+  events: {
+    kinds: {
+      casual: 'カジュアル面談',
+      first: '一次面接',
+      second: '二次面接',
+      final: '最終面接',
+      other: 'その他',
+      agent: 'エージェント面談',
+    },
+    formats: {
+      online: 'オンライン',
+      onsite: '対面',
+      phone: '電話',
+    },
+  },
+
   placeholder: {
     comingSoon: 'この画面は準備中です。',
   },
