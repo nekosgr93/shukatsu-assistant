@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addMinutesLocal,
+  isValidLocal,
   localToUtc,
   monthGrid,
   parseCalendarParams,
@@ -25,6 +26,19 @@ describe('localToUtc / utcToLocal', () => {
 
   it('accepts the DB format of timestamptz', () => {
     expect(utcToLocal('2026-12-09 01:00:00+00', 'Asia/Tokyo')).toBe('2026-12-09T10:00');
+  });
+});
+
+describe('isValidLocal', () => {
+  it('accepts a normal time', () => {
+    expect(isValidLocal('2026-12-09T10:00', 'Asia/Tokyo')).toBe(true);
+  });
+
+  it('rejects times that do not exist', () => {
+    expect(isValidLocal('2026-03-08T02:30', 'America/New_York')).toBe(false); // 夏令時間跳過的時段
+    expect(isValidLocal('2026-02-30T10:00', 'Asia/Tokyo')).toBe(false);
+    expect(isValidLocal('0026-12-09T10:00', 'Asia/Tokyo')).toBe(false);
+    expect(isValidLocal('2101-01-01T10:00', 'Asia/Tokyo')).toBe(false);
   });
 });
 
@@ -94,6 +108,7 @@ describe('parseCalendarParams', () => {
       date: '2026-12-09',
     });
     expect(parseCalendarParams({}, '2026-12-09')).toEqual({ view: 'week', date: '2026-12-09' });
+    expect(parseCalendarParams({ date: '0026-12-09' }, '2026-12-09')).toEqual({ view: 'week', date: '2026-12-09' });
   });
 
   it('keeps valid input', () => {

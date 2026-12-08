@@ -82,6 +82,8 @@ describe('createEvent', () => {
     const foreign = await addApp('よそ', '書類審査中', other.id, other.options);
     await expectRejected(createEvent(ws.id, input({ end: '2026-12-09T10:00' })), t.endBeforeStart);
     await expectRejected(createEvent(ws.id, input({ start: '2026-12-09 10:00' })), t.invalidTime);
+    await expectRejected(createEvent(ws.id, input({ start: '2026-02-30T10:00', end: '2026-03-05T10:00' })), t.invalidTime);
+    await expectRejected(createEvent(ws.id, input({ start: '0026-12-09T10:00' })), t.invalidTime);
     await expectRejected(createEvent(ws.id, input({ applicationId: foreign })), t.applicationNotFound);
     await expectRejected(createEvent(ws.id, input({ kind: 'lunch' as never })), t.invalidKind);
     await expectRejected(createEvent(ws.id, input({ format: 'zoom' as never })), t.invalidFormat);

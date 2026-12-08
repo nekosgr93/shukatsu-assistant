@@ -12,6 +12,13 @@ export type CalendarView = 'month' | 'week';
 const DATE_FMT = 'yyyy-MM-dd';
 const DATETIME_FMT = "yyyy-MM-dd'T'HH:mm";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** 接受的年份範圍：0〜99 年會被 Date 當成 1900 年代，也不會是真的行程。 */
+const MIN_YEAR = 1970;
+const MAX_YEAR = 2100;
+const yearOk = (local: string) => {
+  const y = Number(local.slice(0, 4));
+  return y >= MIN_YEAR && y <= MAX_YEAR;
+};
 
 /** 沒有時區的日曆日期（內部用 UTC 表示）。 */
 function naive(local: LocalDate | LocalDateTime): TZDate {
@@ -40,6 +47,14 @@ export function localToUtc(local: LocalDateTime, tz: string): string {
 
 export function utcToLocal(iso: string, tz: string): LocalDateTime {
   return format(new TZDate(toInstant(iso), tz), DATETIME_FMT);
+}
+
+/**
+ * 這個時區裡真的存在的時間：年份在範圍內，且轉成 UTC 再轉回來不變。
+ * 擋下 2/30、夏令時間跳過的時段（例如紐約 3/8 的 2:30）這類會被默默改掉的值。
+ */
+export function isValidLocal(local: LocalDateTime, tz: string): boolean {
+  return yearOk(local) && utcToLocal(localToUtc(local, tz), tz) === local;
 }
 
 export function addMinutesLocal(local: LocalDateTime, minutes: number): LocalDateTime {
@@ -79,6 +94,7 @@ export function parseCalendarParams(
   const ok =
     typeof sp.date === 'string' &&
     DATE_RE.test(sp.date) &&
+    yearOk(sp.date) &&
     isValid(parse(sp.date, DATE_FMT, new Date())) &&
     format(parse(sp.date, DATE_FMT, new Date()), DATE_FMT) === sp.date;
   return { view, date: ok ? sp.date! : today };

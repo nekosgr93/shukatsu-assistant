@@ -132,6 +132,14 @@ describe('creating an event', () => {
     expect(create.mock.calls[0][1].applicationId).toBeNull();
   });
 
+  it('does not close when clicking outside, so typed values are kept', async () => {
+    setup();
+    await openCreateAt();
+    await userEvent.type(field(f.note), 'メモ');
+    await userEvent.click(dialog().previousElementSibling as HTMLElement);
+    expect(field(f.note).value).toBe('メモ');
+  });
+
   it('keeps the dialog and the values when saving fails', async () => {
     create.mockResolvedValue({ ok: false, error: 'だめ' });
     setup();

@@ -96,7 +96,8 @@ export function EventFormDialog({
   const title = target.mode === 'create' ? f.createTitle : f.editTitle;
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-stone-900/30" aria-hidden onClick={busy ? undefined : onClose} />
+      {/* 點外面不關閉：避免誤點丟掉輸入中的內容。 */}
+      <div className="fixed inset-0 z-40 bg-stone-900/30" aria-hidden />
       <div
         role="dialog"
         aria-modal="true"

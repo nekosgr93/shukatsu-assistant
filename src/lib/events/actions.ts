@@ -15,7 +15,7 @@ import type { EventKind } from './constants';
 import { eventColumns, toCalendarEvent } from './queries';
 import { eventInputSchema } from './schemas';
 import { suggestStatus } from './suggest';
-import { localToUtc } from './time';
+import { isValidLocal, localToUtc } from './time';
 import type { EventInput, EventResult } from './types';
 
 const t = ja.events;
@@ -44,6 +44,7 @@ async function prepare(workspaceId: string, input: EventInput): Promise<Prepared
   const { start, end, ...rest } = parsed.data;
 
   const { timezone } = await getProfile();
+  if (!isValidLocal(start, timezone) || !isValidLocal(end, timezone)) return { ok: false, error: t.invalidTime };
   const startsAt = localToUtc(start, timezone);
   const endsAt = localToUtc(end, timezone);
   if (endsAt <= startsAt) return { ok: false, error: t.endBeforeStart };
