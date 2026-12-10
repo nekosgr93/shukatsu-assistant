@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { layoutDay, placeInDay } from '@/lib/events/layout';
-import { utcToLocal, weekDays, type LocalDate, type LocalDateTime } from '@/lib/events/time';
+import { isWeekend, utcToLocal, weekDays, type LocalDate, type LocalDateTime } from '@/lib/events/time';
 import type { CalendarEvent } from '@/lib/events/types';
 import { ja } from '@/messages/ja';
 import { KIND_COLORS, eventTitle } from './event-chip';
@@ -45,7 +45,7 @@ export function WeekGrid({ date, today, timezone, events, readOnly, onSlotClick,
           <div
             key={day}
             role="columnheader"
-            className={`py-2 text-center text-sm ${day === today ? 'font-semibold text-stone-900' : 'text-stone-600'}`}
+            className={`py-2 text-center text-sm ${isWeekend(day) ? 'text-red-600' : day === today ? 'text-stone-900' : 'text-stone-600'} ${day === today ? 'font-semibold' : ''}`}
           >
             {ja.calendar.weekdays[i]} <span className={day === today ? 'rounded-full bg-stone-900 px-1.5 text-white' : ''}>{md(day)}</span>
           </div>

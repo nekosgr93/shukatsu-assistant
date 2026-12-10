@@ -339,6 +339,7 @@ action 的流程：
   - 測試用 `fireEvent.change` 設定 datetime-local 的值：瀏覽器只在值完整時送出 change，jsdom 逐字輸入會變成空值。
 - Task 7：補上計畫漏掉的規則（`phase_1.md` 的「更新日」：連結的行程變更時，應募的 updated_at 也要更新）。新增 `supabase/migrations/20261210000002_events_touch_application.sql`（security definer trigger），並在 `tests/db/events.test.ts` 加上測試。
 - Step 3 的手動確認交給使用者。
+- PR 後依使用者要求：月、週檢視的土日用紅字（`time.ts` 的 `isWeekend`）。國定假日先不做。
 - 最終審查後的修正：
   - 不存在的時間（夏令時間跳過的時段、2/30、1970 年以前或 2100 年以後）一律拒絕（`isValidLocal`），不再默默改成別的時間。
   - 新增、編輯表單點外面不會關閉，避免誤點丟掉輸入的內容。

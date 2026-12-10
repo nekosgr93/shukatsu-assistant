@@ -73,6 +73,12 @@ export function monthGrid(date: LocalDate): LocalDate[] {
   return Array.from({ length: 42 }, (_, i) => format(addDays(first, i), DATE_FMT));
 }
 
+/** 土曜、日曜。 */
+export function isWeekend(date: LocalDate): boolean {
+  const d = naive(date).getDay();
+  return d === 0 || d === 6;
+}
+
 /** 畫面範圍的 UTC 區間 [from, to)。 */
 export function visibleRange(view: CalendarView, date: LocalDate, tz: string): { from: string; to: string } {
   const days = view === 'week' ? weekDays(date) : monthGrid(date);

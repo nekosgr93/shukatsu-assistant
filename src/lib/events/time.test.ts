@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addMinutesLocal,
   isValidLocal,
+  isWeekend,
   localToUtc,
   monthGrid,
   parseCalendarParams,
@@ -88,6 +89,12 @@ describe('visibleRange', () => {
       from: '2026-03-02T05:00:00.000Z',
       to: '2026-03-09T04:00:00.000Z',
     });
+  });
+});
+
+describe('isWeekend', () => {
+  it('is true only on Saturday and Sunday', () => {
+    expect(['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'].map(isWeekend)).toEqual([false, true, true, false]);
   });
 });
 

@@ -69,6 +69,12 @@ describe('WeekGrid', () => {
     expect(headers[6]).toContain('12/13');
   });
 
+  it('colors Saturday and Sunday red', () => {
+    week([]);
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers.map((h) => h.className.includes('text-red-600'))).toEqual([false, false, false, false, false, true, true]);
+  });
+
   it('shows events as "time company｜kind" and falls back to the counterpart', async () => {
     const { onEventClick } = week([
       ev(),
@@ -111,6 +117,17 @@ describe('MonthGrid', () => {
     expect(within(cell).getAllByRole('button', { name: /A社｜一次面接/ })).toHaveLength(3);
     const more = within(cell).getByRole('link', { name: t.more(2) });
     expect(more.getAttribute('href')).toBe('?view=week&date=2026-12-09');
+  });
+
+  it('colors Saturday and Sunday red, lighter outside the month', () => {
+    month([]);
+    const headers = screen.getAllByRole('columnheader');
+    expect(headers.map((h) => h.className.includes('text-red-600'))).toEqual([false, false, false, false, false, true, true]);
+    const dayNumber = (cell: string, n: string) => within(screen.getByRole('gridcell', { name: cell })).getByText(n).className;
+    expect(dayNumber('12/11', '11')).not.toContain('text-red');
+    expect(dayNumber('12/12', '12')).toContain('text-red-600');
+    expect(dayNumber('12/13', '13')).toContain('text-red-600');
+    expect(dayNumber('1/2', '2')).toContain('text-red-300');
   });
 
   it('has 42 days starting on Monday', () => {

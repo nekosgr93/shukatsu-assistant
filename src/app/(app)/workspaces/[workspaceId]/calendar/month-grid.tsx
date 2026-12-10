@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { monthGrid, utcToLocal, type LocalDate } from '@/lib/events/time';
+import { isWeekend, monthGrid, utcToLocal, type LocalDate } from '@/lib/events/time';
 import type { CalendarEvent } from '@/lib/events/types';
 import { ja } from '@/messages/ja';
 import { KIND_COLORS, eventTitle } from './event-chip';
@@ -27,8 +27,8 @@ export function MonthGrid({ date, today, timezone, events, readOnly, onSlotClick
   return (
     <div role="grid" className="rounded-lg border border-stone-200 bg-white">
       <div role="row" className="grid grid-cols-7 border-b border-stone-200">
-        {t.weekdays.map((w) => (
-          <div key={w} role="columnheader" className="py-2 text-center text-sm text-stone-600">
+        {t.weekdays.map((w, i) => (
+          <div key={w} role="columnheader" className={`py-2 text-center text-sm ${i >= 5 ? 'text-red-600' : 'text-stone-600'}`}>
             {w}
           </div>
         ))}
@@ -37,12 +37,15 @@ export function MonthGrid({ date, today, timezone, events, readOnly, onSlotClick
         {days.map((day) => {
           const list = byDay.get(day) ?? [];
           const rest = list.length - MAX_PER_DAY;
+          const inMonth = day.startsWith(month);
+          // 土日是紅字；當月以外的日子淡一點。今天的白字圓圈優先。
+          const numberColor = day === today ? '' : isWeekend(day) ? (inMonth ? 'text-red-600' : 'text-red-300') : '';
           return (
             <div
               key={day}
               role="gridcell"
               aria-label={md(day)}
-              className={`relative min-h-28 border-b border-l border-stone-200 p-1 ${day.startsWith(month) ? '' : 'bg-stone-50 text-stone-400'}`}
+              className={`relative min-h-28 border-b border-l border-stone-200 p-1 ${inMonth ? '' : 'bg-stone-50 text-stone-400'}`}
             >
               {!readOnly && (
                 <button
@@ -54,7 +57,7 @@ export function MonthGrid({ date, today, timezone, events, readOnly, onSlotClick
               )}
               <div className="relative space-y-0.5">
                 <span
-                  className={`inline-block px-1 text-xs ${day === today ? 'rounded-full bg-stone-900 font-semibold text-white' : ''}`}
+                  className={`inline-block px-1 text-xs ${numberColor} ${day === today ? 'rounded-full bg-stone-900 font-semibold text-white' : ''}`}
                 >
                   {Number(day.slice(8, 10))}
                 </span>
