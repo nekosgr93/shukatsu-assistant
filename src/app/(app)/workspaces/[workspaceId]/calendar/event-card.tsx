@@ -8,7 +8,7 @@ import { utcToLocal } from '@/lib/events/time';
 import type { CalendarEvent } from '@/lib/events/types';
 import { safeCall } from '@/lib/safe-call';
 import { ja } from '@/messages/ja';
-import { eventTitle } from './event-chip';
+import { eventTitle } from '@/lib/events/format';
 
 const t = ja.events;
 const CARD_WIDTH = 320;

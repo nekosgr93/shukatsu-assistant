@@ -54,7 +54,7 @@
 | kind | `casual`／`first`／`second`／`final`／`other`／`agent`，畫面顯示カジュアル面談／一次面接／二次面接／最終面接／その他／エージェント面談 |
 | application\_id | 選填，必須是同一個 workspace 的應募 |
 | counterpart | 相手，選填，最多 100 字 |
-| starts\_at、ends\_at | 必填，timestamptz，結束必須晚於開始 |
+| starts\_at、ends\_at | 必填，timestamptz，結束必須晚於開始。同一個 workspace 的行程時間不能重疊（所有種類都算，首尾相接可以），DB 用 exclusion constraint 保證 |
 | format | `online`／`onsite`／`phone`，選填 |
 | location | 連結或地點，選填，最多 2000 字 |
 | note | 備註，選填，最多 5000 字 |
@@ -81,7 +81,7 @@
 ```
 
 - **上方**：前／今日／後、目前期間的標題、月／週切換。
-- **週檢視**：7 欄，0:00 到 24:00，每格 30 分鐘。初始捲到 8:00 附近。時間重疊的行程並排顯示。
+- **週檢視**：7 欄，0:00 到 24:00，每格 30 分鐘。初始捲到 8:00 附近。行程不會重疊，所以不需要並排。
 - **月檢視**：6 週的格子。每天最多顯示 3 筆，超過的顯示「他 N 件」，點了切到那天所在的週檢視。
 - **一週從月曜開始**（我的決定）。
 - **行程標題**：有連結應募時用公司名稱，否則用相手；兩個都沒有就只顯示種類。格式是「標題｜種類」再加上時間。
@@ -116,7 +116,7 @@
   - actions（`createEvent`、`updateEvent`、`deleteEvent`，回傳是否要詢問進捗和建議的選項）
   - 純函式：
     - 日期：週或月的範圍、月的格子、本地時間和 UTC 互轉
-    - 重疊行程的排版
+    - 行程的顯示文字（標題、時間範圍，錯誤訊息也用）
     - 進捗建議規則
 - 進捗變更沿用 `src/lib/applications/actions.ts` 的 `changeStatus`。
 - 畫面放在 `src/app/(app)/workspaces/[workspaceId]/calendar/`。
@@ -127,9 +127,10 @@
 
 - **unit**：
   - 日期函式：月初、月底、跨年，以及在 `Asia/Tokyo` 和 `America/New_York`（夏令時間切換那天）的本地時間與 UTC 互轉。
-  - 重疊行程的排版。
+  - 行程的顯示文字（跨午夜的時間範圍）。
   - 進捗建議規則。
 - **db**：
+  - 時間重疊時拒絕存檔並指出撞到的行程；首尾相接、別的 workspace 可以；編輯時排除自己；DB 的 constraint 也會擋。
   - 新增、編輯、刪除行程。
   - 結束早於開始、別的 workspace 的應募、封存的 workspace，都會被拒絕。
   - 刪除應募時，它的行程一併刪除。

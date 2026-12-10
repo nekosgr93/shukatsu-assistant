@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { isWeekend, monthGrid, utcToLocal, type LocalDate } from '@/lib/events/time';
 import type { CalendarEvent } from '@/lib/events/types';
 import { ja } from '@/messages/ja';
-import { KIND_COLORS, eventTitle } from './event-chip';
+import { eventTitle } from '@/lib/events/format';
+import { KIND_COLORS } from './event-chip';
 import type { GridProps } from './week-grid';
 
 const t = ja.calendar;

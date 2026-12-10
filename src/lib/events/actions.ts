@@ -1,6 +1,6 @@
 'use server';
 
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, gt, lt, ne } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { firstIssue, type ActionResult } from '@/lib/action-result';
 import { statusOptionColumns } from '@/lib/applications/queries';
@@ -12,10 +12,11 @@ import { getOwnedWorkspace, getProfile, type Workspace } from '@/lib/workspaces/
 import { UUID_PATTERN } from '@/lib/workspaces/schemas';
 import { ja } from '@/messages/ja';
 import type { EventKind } from './constants';
+import { eventTitle, formatRange } from './format';
 import { eventColumns, toCalendarEvent } from './queries';
 import { eventInputSchema } from './schemas';
 import { suggestStatus } from './suggest';
-import { isValidLocal, localToUtc } from './time';
+import { isValidLocal, localToUtc, utcToLocal } from './time';
 import type { EventInput, EventResult } from './types';
 
 const t = ja.events;
@@ -28,11 +29,13 @@ function toError(e: unknown): ActionResult {
   const pg = pgErrorOf(e);
   // 操作途中 workspace 被封存：RLS 擋下寫入時會出現這個訊息。
   if (pg?.message.includes('row-level security')) return { ok: false, error: ja.workspace.archivedReadOnly };
+  // 檢查之後、寫入之前，別的分頁先存了重疊的行程：由 DB 的 exclusion constraint 擋下。
+  if (pg?.code === '23P01') return { ok: false, error: t.overlapUnknown };
   console.error(e);
   return { ok: false, error: ja.common.unexpectedError };
 }
 
-type Prepared = { ws: Workspace; values: Omit<typeof events.$inferInsert, 'workspaceId'> };
+type Prepared = { ws: Workspace; timezone: string; values: Omit<typeof events.$inferInsert, 'workspaceId'> };
 
 /** 共同的前置處理：workspace 可寫入、驗證、時間轉成 UTC。 */
 async function prepare(workspaceId: string, input: EventInput): Promise<Prepared | ActionResult> {
@@ -48,7 +51,7 @@ async function prepare(workspaceId: string, input: EventInput): Promise<Prepared
   const startsAt = localToUtc(start, timezone);
   const endsAt = localToUtc(end, timezone);
   if (endsAt <= startsAt) return { ok: false, error: t.endBeforeStart };
-  return { ws, values: { ...rest, startsAt, endsAt } };
+  return { ws, timezone, values: { ...rest, startsAt, endsAt } };
 }
 
 const isPrepared = (x: Prepared | ActionResult): x is Prepared => 'ws' in x;
@@ -69,6 +72,36 @@ async function suggestionFor(tx: DbTx, workspaceId: string, kind: EventKind, app
   return option ? { applicationId: app.id, option } : undefined;
 }
 
+/**
+ * 同一個 workspace 裡不能有時間重疊的行程（所有種類都算，首尾相接可以）。
+ * 撞到時告訴使用者是哪一筆；編輯時排除自己。
+ */
+async function assertNoOverlap(
+  tx: DbTx,
+  workspaceId: string,
+  timezone: string,
+  range: { startsAt: string; endsAt: string },
+  excludeId?: string,
+) {
+  const [hit] = await tx
+    .select(eventColumns)
+    .from(events)
+    .leftJoin(applications, eq(applications.id, events.applicationId))
+    .where(
+      and(
+        eq(events.workspaceId, workspaceId),
+        lt(events.startsAt, range.endsAt),
+        gt(events.endsAt, range.startsAt),
+        excludeId ? ne(events.id, excludeId) : undefined,
+      ),
+    )
+    .orderBy(asc(events.startsAt))
+    .limit(1);
+  if (!hit) return;
+  const e = toCalendarEvent(hit);
+  throw new ActionError(t.overlap(eventTitle(e), formatRange(utcToLocal(e.startsAt, timezone), utcToLocal(e.endsAt, timezone))));
+}
+
 async function readEvent(tx: DbTx, id: string) {
   const [row] = await tx
     .select(eventColumns)
@@ -86,11 +119,12 @@ function revalidate(workspaceId: string) {
 export async function createEvent(workspaceId: string, input: EventInput): Promise<EventResult> {
   const p = await prepare(workspaceId, input);
   if (!isPrepared(p)) return p;
-  const { ws, values } = p;
+  const { ws, timezone, values } = p;
 
   try {
     const res = await withUser(async (tx) => {
       const app = values.applicationId ? await linkedApplication(tx, ws.id, values.applicationId) : null;
+      await assertNoOverlap(tx, ws.id, timezone, values);
       const [{ id }] = await tx
         .insert(events)
         .values({ ...values, workspaceId: ws.id })
@@ -109,7 +143,7 @@ export async function createEvent(workspaceId: string, input: EventInput): Promi
 export async function updateEvent(workspaceId: string, eventId: string, input: EventInput): Promise<EventResult> {
   const p = await prepare(workspaceId, input);
   if (!isPrepared(p)) return p;
-  const { ws, values } = p;
+  const { ws, timezone, values } = p;
   if (!UUID_PATTERN.test(eventId)) return { ok: false, error: t.notFound };
 
   try {
@@ -120,6 +154,7 @@ export async function updateEvent(workspaceId: string, eventId: string, input: E
         .where(and(eq(events.workspaceId, ws.id), eq(events.id, eventId)));
       if (!prev) throw new ActionError(t.notFound);
       const app = values.applicationId ? await linkedApplication(tx, ws.id, values.applicationId) : null;
+      await assertNoOverlap(tx, ws.id, timezone, values, eventId);
 
       await tx
         .update(events)

@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { layoutDay, placeInDay } from '@/lib/events/layout';
+import { placeInDay } from '@/lib/events/layout';
 import { isWeekend, utcToLocal, weekDays, type LocalDate, type LocalDateTime } from '@/lib/events/time';
 import type { CalendarEvent } from '@/lib/events/types';
 import { ja } from '@/messages/ja';
-import { KIND_COLORS, eventTitle } from './event-chip';
+import { eventTitle } from '@/lib/events/format';
+import { KIND_COLORS } from './event-chip';
 
 const SLOT_PX = 24; // 30 分鐘一格的高度
 const SLOTS = Array.from({ length: 48 }, (_, i) => i * 30);
@@ -22,7 +23,7 @@ export type GridProps = {
   onEventClick: (event: CalendarEvent, anchor: HTMLElement) => void;
 };
 
-/** 週檢視：7 欄 × 48 格（30 分鐘）。行程畫在開始那天，重疊的並排。 */
+/** 週檢視：7 欄 × 48 格（30 分鐘）。行程畫在開始那天。 */
 export function WeekGrid({ date, today, timezone, events, readOnly, onSlotClick, onEventClick }: GridProps) {
   const days = weekDays(date);
   const scroller = useRef<HTMLDivElement>(null);
@@ -62,7 +63,6 @@ export function WeekGrid({ date, today, timezone, events, readOnly, onSlotClick,
           </div>
           {days.map((day) => {
             const dayEvents = placed.filter((p) => p.day === day);
-            const cols = layoutDay(dayEvents.map((p) => ({ id: p.event.id, startMin: p.startMin, endMin: p.endMin })));
             return (
               <div key={day} role="gridcell" aria-label={md(day)} className={`relative border-l border-stone-200 ${day === today ? 'bg-stone-50' : ''}`}>
                 {SLOTS.map((min) =>
@@ -80,7 +80,6 @@ export function WeekGrid({ date, today, timezone, events, readOnly, onSlotClick,
                   ),
                 )}
                 {dayEvents.map(({ event, start, startMin, endMin }) => {
-                  const { col, cols: n } = cols.get(event.id)!;
                   const title = eventTitle(event);
                   const time = start.slice(11, 16);
                   return (
@@ -92,10 +91,8 @@ export function WeekGrid({ date, today, timezone, events, readOnly, onSlotClick,
                       style={{
                         top: `${(startMin / 30) * SLOT_PX}px`,
                         height: `${Math.max(((endMin - startMin) / 30) * SLOT_PX, 20)}px`,
-                        left: `${(col / n) * 100}%`,
-                        width: `${100 / n}%`,
                       }}
-                      className={`absolute overflow-hidden rounded border-l-4 px-1 text-left text-xs leading-tight shadow-sm ${KIND_COLORS[event.kind]}`}
+                      className={`absolute inset-x-0 overflow-hidden rounded border-l-4 px-1 text-left text-xs leading-tight shadow-sm ${KIND_COLORS[event.kind]}`}
                     >
                       <span className="block truncate font-medium">{title}</span>
                       <span className="block truncate">{time}</span>

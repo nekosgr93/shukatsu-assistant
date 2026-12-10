@@ -360,6 +360,8 @@ export const ja = {
     invalidFormat: '形式を選び直してください。',
     invalidTime: '日時を正しく入力してください。',
     endBeforeStart: '終了は開始より後にしてください。',
+    overlap: (title: string, range: string) => `「${title}」（${range}）と時間が重なっています。`,
+    overlapUnknown: 'ほかの予定と時間が重なっています。画面を再読み込みしてください。',
     counterpartTooLong: '相手は 100 文字以内で入力してください。',
     locationTooLong: 'リンク・場所は 2000 文字以内で入力してください。',
     noteTooLong: 'メモは 5000 文字以内で入力してください。',

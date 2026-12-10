@@ -340,6 +340,11 @@ action 的流程：
 - Task 7：補上計畫漏掉的規則（`phase_1.md` 的「更新日」：連結的行程變更時，應募的 updated_at 也要更新）。新增 `supabase/migrations/20261210000002_events_touch_application.sql`（security definer trigger），並在 `tests/db/events.test.ts` 加上測試。
 - Step 3 的手動確認交給使用者。
 - PR 後依使用者要求：月、週檢視的土日用紅字（`time.ts` 的 `isWeekend`）。國定假日先不做。
+- PR 後修正規格：原本 spec 和 Task 3 寫成「允許重疊、並排顯示」，是撰寫 spec 時自行決定、沒有和使用者確認的。使用者的規則是同一個 workspace 的行程不能重疊（所有種類都算，首尾相接可以）：
+  - `supabase/migrations/20261211000001_events_no_overlap.sql`：btree_gist ＋ exclusion constraint `events_no_overlap`（`workspace_id` ＝、`tstzrange(starts_at, ends_at, '[)')` 重疊）。
+  - `createEvent`／`updateEvent` 先查重疊的行程，回傳 `ja.events.overlap(標題, 時間範圍)`；兩個分頁同時存檔時由 constraint 擋下（23P01 → `overlapUnknown`）。
+  - `eventTitle` 從 `event-chip.tsx` 搬到 `src/lib/events/format.ts`（server 的錯誤訊息也要用），新增 `formatRange`。
+  - Task 3 的 `layoutDay`（並排）刪除，週檢視的行程一律全寬。
 - 最終審查後的修正：
   - 不存在的時間（夏令時間跳過的時段、2/30、1970 年以前或 2100 年以後）一律拒絕（`isValidLocal`），不再默默改成別的時間。
   - 新增、編輯表單點外面不會關閉，避免誤點丟掉輸入的內容。

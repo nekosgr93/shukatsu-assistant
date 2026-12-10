@@ -139,9 +139,55 @@ describe('updateEvent / deleteEvent', () => {
   it('deletes events together with their application', async () => {
     const app = await addApp('A社');
     await createEvent(ws.id, input({ applicationId: app }));
-    await createEvent(ws.id, input({ kind: 'agent' }));
+    await createEvent(ws.id, input({ kind: 'agent', start: '2026-12-09T13:00', end: '2026-12-09T14:00' }));
     await admin`delete from applications where id = ${app}`;
     expect(await count()).toBe(1);
+  });
+});
+
+describe('overlapping events', () => {
+  it('rejects an event overlapping another one, naming it', async () => {
+    const app = await addApp('A社');
+    await createEvent(ws.id, input({ applicationId: app })); // 10:00–11:00
+    const taken = t.overlap('A社｜一次面接', '12/9 10:00〜11:00');
+    await expectRejected(createEvent(ws.id, input({ kind: 'agent', start: '2026-12-09T10:30', end: '2026-12-09T11:30' })), taken);
+    await expectRejected(createEvent(ws.id, input({ kind: 'other', start: '2026-12-09T09:00', end: '2026-12-09T12:00' })), taken);
+    await expectRejected(createEvent(ws.id, input({ start: '2026-12-09T10:15', end: '2026-12-09T10:45' })), taken);
+  });
+
+  it('names an event crossing midnight with both dates', async () => {
+    await createEvent(ws.id, input({ kind: 'agent', counterpart: 'doda', start: '2026-12-09T23:00', end: '2026-12-10T01:00' }));
+    await expectRejected(
+      createEvent(ws.id, input({ start: '2026-12-10T00:30', end: '2026-12-10T02:00' })),
+      t.overlap('doda｜エージェント面談', '12/9 23:00〜12/10 01:00'),
+    );
+  });
+
+  it('allows events that only touch, and the same time in another workspace', async () => {
+    await createEvent(ws.id, input());
+    expect((await createEvent(ws.id, input({ start: '2026-12-09T11:00', end: '2026-12-09T12:00' }))).ok).toBe(true);
+    expect((await createEvent(ws.id, input({ start: '2026-12-09T09:00', end: '2026-12-09T10:00' }))).ok).toBe(true);
+    const other = await makeWorkspace(U, '別');
+    expect((await createEvent(other.id, input())).ok).toBe(true);
+  });
+
+  it('lets an event move over its own time, but not onto another one', async () => {
+    const { event } = await createEvent(ws.id, input());
+    await createEvent(ws.id, input({ kind: 'agent', start: '2026-12-09T13:00', end: '2026-12-09T14:00' }));
+    expect((await updateEvent(ws.id, event!.id, input({ start: '2026-12-09T10:30', end: '2026-12-09T11:30' }))).ok).toBe(true);
+    await expect(
+      updateEvent(ws.id, event!.id, input({ start: '2026-12-09T12:30', end: '2026-12-09T13:30' })),
+    ).resolves.toEqual({ ok: false, error: t.overlap('エージェント面談', '12/9 13:00〜14:00') });
+    const [row] = await admin`select starts_at from events where id = ${event!.id}`;
+    expect((row.starts_at as Date).toISOString()).toBe('2026-12-09T01:30:00.000Z');
+  });
+
+  it('is also enforced by the database, so two saves at once cannot both succeed', async () => {
+    await createEvent(ws.id, input()); // 01:00–02:00 UTC
+    await expect(
+      admin`insert into events (workspace_id, kind, starts_at, ends_at)
+        values (${ws.id}, 'agent', '2026-12-09T01:30:00Z', '2026-12-09T02:30:00Z')`,
+    ).rejects.toMatchObject({ code: '23P01' });
   });
 });
 
