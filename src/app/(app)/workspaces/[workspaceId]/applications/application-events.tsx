@@ -24,7 +24,7 @@ export function ApplicationEvents({
         const past = Date.parse(e.endsAt) <= now;
         const start = utcToLocal(e.startsAt, timezone);
         return (
-          <li key={e.id} data-past={past ? 'true' : undefined} className={past ? 'text-stone-400' : undefined}>
+          <li key={e.id} data-past={past ? 'true' : undefined} className={past ? 'text-stone-500' : undefined}>
             <Link
               href={calendarWeekHref(workspaceId, e.startsAt, timezone)}
               className="flex flex-wrap items-baseline gap-x-3 py-1.5 hover:underline"
@@ -32,6 +32,7 @@ export function ApplicationEvents({
               <span className="tabular-nums">{formatDayLabel(start.slice(0, 10))}</span>
               <span className="tabular-nums">{formatTimeRange(start, utcToLocal(e.endsAt, timezone))}</span>
               <span>{ja.events.kinds[e.kind]}</span>
+              {past && <span className="sr-only">{ja.applications.detail.ended}</span>}
             </Link>
           </li>
         );

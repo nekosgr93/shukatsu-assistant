@@ -43,6 +43,8 @@ describe('ApplicationEvents', () => {
     const items = screen.getAllByRole('listitem');
     expect(items[0].getAttribute('data-past')).toBe('true');
     expect(items[1].getAttribute('data-past')).toBeNull();
+    expect(items[0].textContent).toContain(ja.applications.detail.ended);
+    expect(items[1].textContent).not.toContain(ja.applications.detail.ended);
   });
 
   it('links each event to its calendar week', () => {

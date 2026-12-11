@@ -4,7 +4,7 @@ import { withUser } from '@/lib/db';
 import { applications, events } from '@/lib/db/schema';
 import { getOwnedWorkspace, getProfile, todayIn, type Workspace } from '@/lib/workspaces/queries';
 import { homeRange } from './agenda';
-import { parseCalendarParams, toIso, visibleRange, type CalendarView, type LocalDate } from './time';
+import { parseCalendarParams, toIso, utcToLocal, visibleRange, type CalendarView, type LocalDate } from './time';
 import type { ApplicationChoice, CalendarEvent } from './types';
 
 /** 行程的欄位（select 用，company 要 left join applications）。 */
@@ -78,8 +78,10 @@ export async function loadHomePage(workspaceId: string): Promise<{
   events: CalendarEvent[];
 }> {
   const [workspace, profile] = await Promise.all([getOwnedWorkspace(workspaceId), getProfile()]);
-  const today = todayIn(profile.timezone);
-  const range = homeRange(new Date().toISOString(), today, profile.timezone);
+  // 只讀一次時鐘，today 由同一個 now 推出，避免跨午夜時兩者差一天
+  const now = new Date().toISOString();
+  const today = utcToLocal(now, profile.timezone).slice(0, 10);
+  const range = homeRange(now, today, profile.timezone);
 
   const rows = await withUser((tx) =>
     tx
