@@ -60,6 +60,21 @@ export const statusChanges = pgTable('status_changes', {
   changedAt: timestamp('changed_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
 });
 
+export const events = pgTable('events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  workspaceId: uuid('workspace_id').notNull(),
+  kind: text('kind', { enum: ['casual', 'first', 'second', 'final', 'other', 'agent'] }).notNull(),
+  applicationId: uuid('application_id'),
+  counterpart: text('counterpart').notNull().default(''),
+  startsAt: timestamp('starts_at', { withTimezone: true, mode: 'string' }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true, mode: 'string' }).notNull(),
+  format: text('format', { enum: ['online', 'onsite', 'phone'] }),
+  location: text('location').notNull().default(''),
+  note: text('note').notNull().default(''),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
+});
+
 export const savedViews = pgTable('saved_views', {
   workspaceId: uuid('workspace_id').primaryKey(),
   filters: jsonb('filters').notNull().default({}),
