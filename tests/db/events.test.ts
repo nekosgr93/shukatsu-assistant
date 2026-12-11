@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { fetchApplicationDetail } from '@/lib/applications/actions';
 import { createEvent, deleteEvent, updateEvent } from '@/lib/events/actions';
 import { loadCalendarPage, loadHomePage } from '@/lib/events/queries';
 import type { EventInput } from '@/lib/events/types';
@@ -231,6 +232,22 @@ describe('loadHomePage', () => {
     expect(new Date(page.events[1].startsAt).getTime()).toBeGreaterThan(Date.now() + 2 * day * 60_000);
     expect(page.timezone).toBe('Asia/Tokyo');
     expect(page.today).toBe(todayIn(page.timezone));
+  });
+});
+
+describe('fetchApplicationDetail', () => {
+  it('returns only the events linked to the application, oldest first', async () => {
+    const a = await addApp('A社');
+    const b = await addApp('B社');
+    await createEvent(ws.id, input({ applicationId: a, start: '2026-12-16T10:00', end: '2026-12-16T11:00' }));
+    await createEvent(ws.id, input({ applicationId: a, start: '2026-12-02T10:00', end: '2026-12-02T11:00' }));
+    await createEvent(ws.id, input({ applicationId: b, start: '2026-12-09T10:00', end: '2026-12-09T11:00' }));
+    await createEvent(ws.id, input({ applicationId: null, start: '2026-12-10T10:00', end: '2026-12-10T11:00' }));
+
+    const detail = await fetchApplicationDetail(ws.id, a);
+    expect(detail.events.map((e) => e.startsAt)).toEqual(['2026-12-02T01:00:00.000Z', '2026-12-16T01:00:00.000Z']);
+    expect(detail.events.every((e) => e.company === 'A社')).toBe(true);
+    expect(detail.history).toEqual([]);
   });
 });
 

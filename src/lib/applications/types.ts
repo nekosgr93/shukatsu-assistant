@@ -1,3 +1,4 @@
+import type { CalendarEvent } from '@/lib/events/types';
 import type { Priority } from './constants';
 
 /** 列表的一列。日期、時間都是字串（ISO），可以直接傳給 client component。 */
@@ -30,3 +31,6 @@ export type StatusOption = {
 };
 
 export type StatusChange = { fromLabel: string | null; toLabel: string; changedAt: string };
+
+/** 詳細側欄的資料：進捗變更紀錄和這筆應募的行程。 */
+export type ApplicationDetail = { history: StatusChange[]; events: CalendarEvent[] };

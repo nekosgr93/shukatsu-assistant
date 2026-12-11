@@ -1,10 +1,11 @@
 import 'server-only';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { withUser } from '@/lib/db';
-import { applications, savedViews, statusChanges, statusOptions } from '@/lib/db/schema';
+import { applications, events, savedViews, statusChanges, statusOptions } from '@/lib/db/schema';
+import { eventColumns, toCalendarEvent } from '@/lib/events/queries';
 import { getOwnedWorkspace, getProfile, type Workspace } from '@/lib/workspaces/queries';
 import { parseViewState, type ViewState } from './schemas';
-import type { ApplicationRow, StatusChange, StatusOption } from './types';
+import type { ApplicationDetail, ApplicationRow, StatusOption } from './types';
 
 /** 列表一列需要的欄位（select 用）。 */
 export const applicationRowColumns = {
@@ -71,15 +72,22 @@ export async function loadApplicationsPage(workspaceId: string): Promise<{
   };
 }
 
-/** 一筆應募的進捗變更紀錄（新的在前）。應募不屬於這個 workspace 時回傳空陣列。 */
-export async function getApplicationHistory(workspaceId: string, applicationId: string): Promise<StatusChange[]> {
+/** 詳細側欄的資料：進捗變更紀錄（新的在前）和這筆應募的行程（舊的在前）。應募不屬於這個 workspace 時兩個都是空陣列。 */
+export async function getApplicationDetail(workspaceId: string, applicationId: string): Promise<ApplicationDetail> {
   const workspace = await getOwnedWorkspace(workspaceId);
-  return withUser((tx) =>
-    tx
+  return withUser(async (tx) => {
+    const history = await tx
       .select({ fromLabel: statusChanges.fromLabel, toLabel: statusChanges.toLabel, changedAt: statusChanges.changedAt })
       .from(statusChanges)
       .innerJoin(applications, eq(applications.id, statusChanges.applicationId))
       .where(and(eq(applications.workspaceId, workspace.id), eq(statusChanges.applicationId, applicationId)))
-      .orderBy(desc(statusChanges.changedAt)),
-  );
+      .orderBy(desc(statusChanges.changedAt));
+    const rows = await tx
+      .select(eventColumns)
+      .from(events)
+      .leftJoin(applications, eq(applications.id, events.applicationId))
+      .where(and(eq(events.workspaceId, workspace.id), eq(events.applicationId, applicationId)))
+      .orderBy(asc(events.startsAt));
+    return { history, events: rows.map(toCalendarEvent) };
+  });
 }

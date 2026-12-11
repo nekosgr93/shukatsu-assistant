@@ -1,6 +1,6 @@
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { changeStatus, deleteApplications, fetchStatusHistory, updateApplication } from '@/lib/applications/actions';
+import { changeStatus, deleteApplications, fetchApplicationDetail, updateApplication } from '@/lib/applications/actions';
 import { withUser } from '@/lib/db';
 import { applications, savedViews, statusChanges, workspaces } from '@/lib/db/schema';
 import { getOwnedWorkspace } from '@/lib/workspaces/queries';
@@ -74,8 +74,8 @@ describe('two users cannot see each other', () => {
 
   it('cannot read another user’s status history', async () => {
     actAs(A);
-    await expect(fetchStatusHistory(wsA.id, appB)).resolves.toEqual([]);
-    expect(isNotFound(await thrownDigest(fetchStatusHistory(wsB.id, appB)))).toBe(true);
+    await expect(fetchApplicationDetail(wsA.id, appB)).resolves.toEqual({ history: [], events: [] });
+    expect(isNotFound(await thrownDigest(fetchApplicationDetail(wsB.id, appB)))).toBe(true);
   });
 
   it('switching users is honoured on every call (no stale per-request cache)', async () => {

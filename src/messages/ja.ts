@@ -180,6 +180,8 @@ export const ja = {
       close: '閉じる',
       history: '進捗の履歴',
       noHistory: 'まだ進捗の変更はありません。',
+      events: '予定',
+      noEvents: '予定はありません。',
       postingText: '求人原文',
       delete: 'この応募を削除',
       confirmDelete: (company: string) => `「${company}」の応募を削除します。元に戻せません。`,

@@ -11,10 +11,10 @@ import { getOwnedWorkspace, getProfile, todayIn, type Workspace } from '@/lib/wo
 import { UUID_PATTERN } from '@/lib/workspaces/schemas';
 import { ja } from '@/messages/ja';
 import { PRIORITY_VALUES, type Priority } from './constants';
-import { applicationRowColumns, getApplicationHistory, statusOptionColumns } from './queries';
+import { applicationRowColumns, getApplicationDetail, statusOptionColumns } from './queries';
 import { applyStatusChange } from './rules';
 import { applicationPatchSchema, createApplicationSchema, idsSchema, type ApplicationPatch } from './schemas';
-import type { ApplicationRow, StatusChange } from './types';
+import type { ApplicationDetail, ApplicationRow } from './types';
 
 export type RowResult = ActionResult & { row?: ApplicationRow };
 export type RowsResult = ActionResult & { rows?: ApplicationRow[] };
@@ -213,8 +213,8 @@ export async function deleteApplications(workspaceId: string, applicationIds: st
   }
 }
 
-/** 詳細側欄用：讀取一筆應募的進捗變更紀錄（封存的 workspace 也可以讀）。 */
-export async function fetchStatusHistory(workspaceId: string, applicationId: string): Promise<StatusChange[]> {
-  if (!UUID_PATTERN.test(applicationId)) return [];
-  return getApplicationHistory(workspaceId, applicationId);
+/** 詳細側欄用：讀取一筆應募的進捗變更紀錄和行程（封存的 workspace 也可以讀）。 */
+export async function fetchApplicationDetail(workspaceId: string, applicationId: string): Promise<ApplicationDetail> {
+  if (!UUID_PATTERN.test(applicationId)) return { history: [], events: [] };
+  return getApplicationDetail(workspaceId, applicationId);
 }
