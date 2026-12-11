@@ -3,6 +3,7 @@ import { and, asc, eq, gt, lt } from 'drizzle-orm';
 import { withUser } from '@/lib/db';
 import { applications, events } from '@/lib/db/schema';
 import { getOwnedWorkspace, getProfile, todayIn, type Workspace } from '@/lib/workspaces/queries';
+import { homeRange } from './agenda';
 import { parseCalendarParams, toIso, visibleRange, type CalendarView, type LocalDate } from './time';
 import type { ApplicationChoice, CalendarEvent } from './types';
 
@@ -67,4 +68,27 @@ export async function loadCalendarPage(
     events: rows.map(toCalendarEvent),
     applications: apps,
   };
+}
+
+/** 首頁的資料：現在起 14 天內（含進行中）的行程。 */
+export async function loadHomePage(workspaceId: string): Promise<{
+  workspace: Workspace;
+  timezone: string;
+  today: LocalDate;
+  events: CalendarEvent[];
+}> {
+  const [workspace, profile] = await Promise.all([getOwnedWorkspace(workspaceId), getProfile()]);
+  const today = todayIn(profile.timezone);
+  const range = homeRange(new Date().toISOString(), today, profile.timezone);
+
+  const rows = await withUser((tx) =>
+    tx
+      .select(eventColumns)
+      .from(events)
+      .leftJoin(applications, eq(applications.id, events.applicationId))
+      .where(and(eq(events.workspaceId, workspace.id), gt(events.endsAt, range.from), lt(events.startsAt, range.to)))
+      .orderBy(asc(events.startsAt)),
+  );
+
+  return { workspace, timezone: profile.timezone, today, events: rows.map(toCalendarEvent) };
 }

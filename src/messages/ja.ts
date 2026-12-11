@@ -377,10 +377,6 @@ export const ja = {
     applicationNotFound: '応募が見つかりません。',
   },
 
-  placeholder: {
-    comingSoon: 'この画面は準備中です。',
-  },
-
   notFound: {
     title: 'ページが見つかりません',
     description: 'お探しのページは存在しないか、アクセスする権限がありません。',

@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createEvent, deleteEvent, updateEvent } from '@/lib/events/actions';
-import { loadCalendarPage } from '@/lib/events/queries';
+import { loadCalendarPage, loadHomePage } from '@/lib/events/queries';
 import type { EventInput } from '@/lib/events/types';
 import { ja } from '@/messages/ja';
+import { todayIn } from '@/lib/workspaces/queries';
 import { admin, closeAdmin, makeWorkspace } from '../helpers/db';
 import { actAs, createTestUser, deleteTestUser, type TestUser } from '../helpers/users';
 
@@ -206,6 +207,30 @@ describe('loadCalendarPage', () => {
     expect(page.events.map((e) => e.startsAt)).toEqual(['2026-12-06T14:00:00.000Z', '2026-12-09T01:00:00.000Z']);
     expect(page.events[1].company).toBe('B社');
     expect(page.applications.map((a) => a.company)).toEqual(['A社', 'B社']);
+  });
+});
+
+describe('loadHomePage', () => {
+  it('returns only the ongoing and upcoming events within 14 days of this workspace', async () => {
+    const app = await addApp('A社');
+    const other = await makeWorkspace(U, '別');
+    const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+    const day = 24 * 60;
+    const insert = (wsId: string, from: number, to: number, applicationId: string | null = null) =>
+      admin`insert into events (workspace_id, kind, application_id, starts_at, ends_at)
+        values (${wsId}, 'first', ${applicationId}, ${at(from)}, ${at(to)})`;
+    await insert(ws.id, -120, -60); // 已結束
+    await insert(ws.id, -30, 30, app); // 進行中
+    await insert(ws.id, 3 * day, 3 * day + 60); // 3 天後
+    await insert(ws.id, 20 * day, 20 * day + 60); // 超過 14 天
+    await insert(other.id, 3 * day, 3 * day + 60); // 別的 workspace
+
+    const page = await loadHomePage(ws.id);
+    expect(page.events).toHaveLength(2);
+    expect(page.events[0]).toMatchObject({ applicationId: app, company: 'A社' });
+    expect(new Date(page.events[1].startsAt).getTime()).toBeGreaterThan(Date.now() + 2 * day * 60_000);
+    expect(page.timezone).toBe('Asia/Tokyo');
+    expect(page.today).toBe(todayIn(page.timezone));
   });
 });
 
