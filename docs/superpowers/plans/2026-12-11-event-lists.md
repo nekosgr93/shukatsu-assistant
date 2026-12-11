@@ -1,6 +1,6 @@
 # 行事曆（第 2 份：首頁與應募詳細的行程清單）Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 首頁列出今天起 14 天內的行程（每天一組）；應募詳細側欄加唯讀的「予定」區塊。點一筆都跳到行事曆那一週。
 
@@ -44,12 +44,12 @@
   - `addDaysLocal(date: LocalDate, days: number): LocalDate`（time.ts）
   - `HOME_DAYS = 14`、`homeRange(now: string, today: LocalDate, tz: string): { from: string; to: string }`：from = now（ISO），to = `localToUtc(addDaysLocal(today, 14) + 'T00:00', tz)`。查詢條件是 `ends_at > from and starts_at < to`。
   - `type DayGroup = { date: LocalDate; events: CalendarEvent[] }`；`groupByDay(events: CalendarEvent[], tz: string): DayGroup[]`：依開始時間的使用者時區日期分組，保持輸入順序（已照 starts_at 排序），沒有行程的日子不產生。（agenda.ts）
-  - `formatDayLabel(date: LocalDate, today?: LocalDate): string`：`'12/15（月）'`；給了 today 時，今天是 `'今日 12/11（金）'`、明天是 `'明日 12/12（土）'`。曜日用 `ja.calendar.weekdays`（月曜開始）。（format.ts）
+  - `formatDayLabel(date: LocalDate, today?: LocalDate): string`：`'12/15（火）'`；給了 today 時，今天是 `'今日 12/11（金）'`、明天是 `'明日 12/12（土）'`。曜日用 `ja.calendar.weekdays`（月曜開始）。（format.ts）
   - `formatTimeRange(start: LocalDateTime, end: LocalDateTime): string`：同一天 `'14:00〜15:00'`，跨日 `'23:00〜12/12 01:00'`。（format.ts）
   - `calendarWeekHref(workspaceId: string, startsAt: string, tz: string): string`（format.ts）
   - `ja.home = { title: '今後の予定（14日間）', today: '今日', tomorrow: '明日', empty: '14日以内の予定はありません。', openCalendar: 'カレンダーを開く' }`
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 `time.test.ts`：
 - `addDaysLocal('2026-12-31', 1)` → `'2027-01-01'`；`addDaysLocal('2026-12-11', 14)` → `'2026-12-25'`。
@@ -67,21 +67,21 @@
 - `formatTimeRange('2026-12-11T14:00', '2026-12-11T15:00')` → `'14:00〜15:00'`；`formatTimeRange('2026-12-11T23:00', '2026-12-12T01:00')` → `'23:00〜12/12 01:00'`。
 - `calendarWeekHref('w1', '2026-12-11T15:30:00.000Z', 'Asia/Tokyo')` → `'/workspaces/w1/calendar?view=week&date=2026-12-12'`。
 
-- [ ] **Step 2: 執行，確認失敗**
+- [x] **Step 2: 執行，確認失敗**
 
 Run: `pnpm exec vitest run --project unit src/lib/events`
 Expected: FAIL（函式不存在）
 
-- [ ] **Step 3: 實作**
+- [x] **Step 3: 實作**
 
 `addDaysLocal` 用既有的 `naive()`＋`addDays`。`groupByDay` 用 `utcToLocal(e.startsAt, tz).slice(0, 10)` 取日期。`formatDayLabel` 的曜日用 `naive` 的 `getDay()` 換成月曜開始的索引（`(getDay() + 6) % 7`）；需要的話在 time.ts 匯出一個 `weekdayIndex(date: LocalDate): number`。`ja.home` 照 Interfaces 加入。
 
-- [ ] **Step 4: 執行，確認通過**
+- [x] **Step 4: 執行，確認通過**
 
 Run: `pnpm exec vitest run --project unit src/lib/events`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/lib/events src/messages/ja.ts
@@ -105,13 +105,13 @@ git commit -m "feat: 首頁行程清單的範圍、分組與顯示文字"
   - `loadHomePage(workspaceId: string): Promise<{ workspace: Workspace; timezone: string; today: LocalDate; events: CalendarEvent[] }>`：`now = new Date().toISOString()`，條件 `workspace_id = ws and ends_at > from and starts_at < to`，依 starts_at 排序，left join applications 取 company。
   - `UpcomingEvents({ workspaceId, timezone, today, events }: { workspaceId: string; timezone: string; today: LocalDate; events: CalendarEvent[] })`：不加 `'use client'`。
 
-- [ ] **Step 1: 寫失敗的 db 測試**（`describe('loadHomePage')`）
+- [x] **Step 1: 寫失敗的 db 測試**（`describe('loadHomePage')`）
 
 以真實的現在為基準，用 admin 直接 insert（時間互不重疊）：已結束（2 小時前〜1 小時前）、進行中（30 分前〜30 分後）、3 天後、20 天後、另一個 workspace 的 3 天後；進行中那筆連結 `addApp('A社')`。
 - 回傳的 events 只有「進行中」和「3 天後」兩筆，依序排列；進行中那筆 `company === 'A社'`。
 - `timezone`、`today` 和 profile 一致（`today === todayIn(timezone)`）。
 
-- [ ] **Step 2: 寫失敗的 component 測試**（`upcoming-events.test.tsx`）
+- [x] **Step 2: 寫失敗的 component 測試**（`upcoming-events.test.tsx`）
 
 events 用固定 ISO，timezone `Asia/Tokyo`，today `'2026-12-11'`：
 - 標題 `ja.home.title` 顯示。
@@ -120,21 +120,21 @@ events 用固定 ISO，timezone `Asia/Tokyo`，today `'2026-12-11'`：
 - 每筆是連結，href 為 `/workspaces/w/calendar?view=week&date=2026-12-11`。
 - events 為空：顯示 `ja.home.empty`，以及 href `/workspaces/w/calendar` 的 `ja.home.openCalendar` 連結。
 
-- [ ] **Step 3: 執行，確認失敗**
+- [x] **Step 3: 執行，確認失敗**
 
 Run: `pnpm exec vitest run --project db tests/db/events.test.ts` 和 `pnpm exec vitest run --project component upcoming-events`
 Expected: FAIL
 
-- [ ] **Step 4: 實作 `loadHomePage`、`UpcomingEvents`，`page.tsx` 改成讀 `loadHomePage` 並渲染**
+- [x] **Step 4: 實作 `loadHomePage`、`UpcomingEvents`，`page.tsx` 改成讀 `loadHomePage` 並渲染**
 
 `page.tsx` 保留 `<h1>{ja.nav.home}</h1>`，下面放 `UpcomingEvents`。日期標題用 `<h3>`，每天的行程用 `<ul>`；樣式沿用現有畫面（stone 色系、`text-sm`）。
 
-- [ ] **Step 5: 執行，確認通過**
+- [x] **Step 5: 執行，確認通過**
 
 Run: 同 Step 3
 Expected: PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src tests
@@ -162,13 +162,13 @@ git commit -m "feat: 首頁顯示未來 14 天的行程"
   - `fetchApplicationDetail(workspaceId: string, applicationId: string): Promise<ApplicationDetail>`：id 不是 UUID 回傳 `{ history: [], events: [] }`。
   - `ApplicationEvents({ workspaceId, timezone, events, now }: { ...; events: CalendarEvent[]; now: number })`
 
-- [ ] **Step 1: 改 db 測試（先失敗）**
+- [x] **Step 1: 改 db 測試（先失敗）**
 
 - `applications.test.ts:155`：改成 `expect((await fetchApplicationDetail(ws.id, row.id)).history).toHaveLength(1)`。
 - `isolation.test.ts`：`fetchApplicationDetail(wsA.id, appB)` resolves `{ history: [], events: [] }`；`fetchApplicationDetail(wsB.id, appB)` 是 notFound。
 - `events.test.ts` 新 describe `'fetchApplicationDetail'`：A社有 12/16 和 12/2 兩筆、B社（同 workspace）一筆、沒連結應募一筆 → A社的 events 只有兩筆，順序 12/2、12/16，`company === 'A社'`。
 
-- [ ] **Step 2: 寫失敗的 component 測試**（`application-events.test.tsx`）
+- [x] **Step 2: 寫失敗的 component 測試**（`application-events.test.tsx`）
 
 `now` 固定為 `Date.parse('2026-12-10T00:00:00Z')`，timezone `Asia/Tokyo`：
 - 兩筆依傳入順序顯示，文字含 `'12/2（水）'`、`'10:00〜10:30'`、`'カジュアル面談'`。
@@ -176,21 +176,21 @@ git commit -m "feat: 首頁顯示未來 14 天的行程"
 - 每筆是連結，href 為 `calendarWeekHref` 的結果。
 - events 為空：顯示 `ja.applications.detail.noEvents`。
 
-- [ ] **Step 3: 執行，確認失敗**
+- [x] **Step 3: 執行，確認失敗**
 
 Run: `pnpm exec vitest run --project db tests/db` 和 `pnpm exec vitest run --project component application-events`
 Expected: FAIL
 
-- [ ] **Step 4: 實作**
+- [x] **Step 4: 實作**
 
 `detail-panel.tsx`：`history` state 換成 `detail: ApplicationDetail | null`，呼叫 `fetchApplicationDetail`（觸發時機不變：開啟、`row.updatedAt` 變了），失敗時設成 `{ history: [], events: [] }`。在 `<dl>` 和「進捗の履歴」之間加 `<section>`：標題 `t.events`，讀取中顯示「…」，讀到後渲染 `<ApplicationEvents now={Date.now()} …/>`。刪掉 `getApplicationHistory`、`fetchStatusHistory`。
 
-- [ ] **Step 5: 執行，確認通過**
+- [x] **Step 5: 執行，確認通過**
 
 Run: `pnpm test`
 Expected: 全部 PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src tests
@@ -204,16 +204,26 @@ git commit -m "feat: 應募詳細側欄顯示這筆應募的行程"
 **Files:**
 - Modify: 本計畫（打勾、實作差異）、`phase_1.md`（已在設計時改好，確認一致）
 
-- [ ] **Step 1: 全部檢查**
+- [x] **Step 1: 全部檢查**
 
 Run: `pnpm test`、`pnpm exec tsc --noEmit`、`pnpm lint`、`pnpm build`
 Expected: 全部通過，沒有錯誤
 
-- [ ] **Step 2: 自己開 dev server 看首頁和側欄，確認後關掉**
+- [ ] **Step 2: 自己開 dev server 看首頁和側欄，確認後關掉**（沒做：要登入才看得到，交給使用者人工確認）
 
-- [ ] **Step 3: 把和計畫不同的地方寫進本文件最後的「實作差異」，commit**
+- [x] **Step 3: 把和計畫不同的地方寫進本文件最後的「實作差異」，commit**
 
 ```bash
 git add docs phase_1.md
 git commit -m "docs: 行事曆第 2 份的計畫進度"
 ```
+
+## 實作差異
+
+- **側欄的 `now`**：計畫寫 `<ApplicationEvents now={Date.now()} …/>`，但在 render 裡呼叫 `Date.now()` 違反 lint 規則 `react-hooks/purity`。改成讀到資料時把當下時間存進 state（`loadedAt`），所以側欄開著時行程剛好結束，要等下次重新讀取才會變淡。
+- **首頁只讀一次時間**：`loadHomePage` 原本用 `todayIn()` 和 `new Date()` 各讀一次時鐘，剛好跨午夜時會差一天。改成只讀一次，`today` 由同一個時間推出（最終審查的建議）。
+- **已結束的行程**：除了變淡（`text-stone-500`，原本 `text-stone-400` 對比不足），另外加一個只給螢幕閱讀器的「終了」文字（最終審查的建議）。
+- **首頁標題**：設計文件的草圖寫「予定（14日間）」，實作用「今後の予定（14日間）」。
+- **計畫的筆誤**：Task 1 Interfaces 原本寫 `'12/15（月）'`，2026-12-15 是火曜，已改。
+- `ja.placeholder.comingSoon` 已沒有地方使用，刪除。
+- `phase_1.md` 的首頁分組說明改成每天一組（最終審查發現原本還寫「今天、明天、之後」）。

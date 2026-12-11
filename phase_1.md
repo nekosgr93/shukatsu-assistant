@@ -201,7 +201,7 @@ URL 抓取和步驟 3 的欄位抽取在背景工作中執行（PDF 的文字擷
 | 登入、註冊 | /login、/signup | Email＋密碼、Google 登入 |
 | 密碼重設 | /reset-password | 寄送重設連結、設定新密碼 |
 | 建立 workspace | /workspaces/new | 名稱、開始日、備註；第一次登入時自動導向這裡 |
-| 首頁 | /workspaces/\[workspaceId\] | 提醒：今天起未來 14 天的行程，依日期分組（今天、明天、之後）；登入後的預設畫面 |
+| 首頁 | /workspaces/\[workspaceId\] | 提醒：今天起未來 14 天的行程，每天一組（今天、明天標示「今日」「明日」，沒有行程的日子不顯示）；登入後的預設畫面 |
 | 應募列表 | /workspaces/\[workspaceId\]/applications | 上方 4 張統計卡片、篩選列、應募表格 |
 | 應募詳細側欄 | /workspaces/\[workspaceId\]/applications?app=\[applicationId\] | 從右側滑出：全部欄位、行程清單、這筆應募的進捗變更紀錄、求人原文。首頁、行事曆卡片、彙整信裡的應募連結都導到這裡 |
 | 匯入職缺 | 列表上的對話框 | URL 或 PDF → 處理中 → 預覽與修改 → 新增 |
