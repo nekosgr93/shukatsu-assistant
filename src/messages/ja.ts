@@ -313,6 +313,14 @@ export const ja = {
     dayTitle: (y: number, m: number, d: number) => `${y}年${m}月${d}日`,
   },
 
+  home: {
+    title: '今後の予定（14日間）',
+    today: '今日',
+    tomorrow: '明日',
+    empty: '14日以内の予定はありません。',
+    openCalendar: 'カレンダーを開く',
+  },
+
   events: {
     kinds: {
       casual: 'カジュアル面談',

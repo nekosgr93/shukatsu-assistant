@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDaysLocal,
   addMinutesLocal,
   isValidLocal,
   isWeekend,
@@ -46,6 +47,13 @@ describe('isValidLocal', () => {
 describe('addMinutesLocal', () => {
   it('crosses the year', () => {
     expect(addMinutesLocal('2026-12-31T23:30', 60)).toBe('2027-01-01T00:30');
+  });
+});
+
+describe('addDaysLocal', () => {
+  it('crosses the year and adds two weeks', () => {
+    expect(addDaysLocal('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDaysLocal('2026-12-11', 14)).toBe('2026-12-25');
   });
 });
 
