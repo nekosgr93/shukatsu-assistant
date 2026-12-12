@@ -61,6 +61,15 @@ export function addMinutesLocal(local: LocalDateTime, minutes: number): LocalDat
   return format(addMinutes(naive(local), minutes), DATETIME_FMT);
 }
 
+export function addDaysLocal(date: LocalDate, days: number): LocalDate {
+  return format(addDays(naive(date), days), DATE_FMT);
+}
+
+/** 曜日的索引，月曜 = 0、日曜 = 6（對應 ja.calendar.weekdays）。 */
+export function weekdayIndex(date: LocalDate): number {
+  return (naive(date).getDay() + 6) % 7;
+}
+
 /** date 所在的那一週（月曜〜日曜）。 */
 export function weekDays(date: LocalDate): LocalDate[] {
   const monday = startOfWeek(naive(date), { weekStartsOn: 1 });

@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui';
-import { fetchStatusHistory } from '@/lib/applications/actions';
+import { fetchApplicationDetail } from '@/lib/applications/actions';
 import { PRIORITIES, TEXT_LIMITS } from '@/lib/applications/constants';
 import { formatDate, formatDateTime, formatDay } from '@/lib/applications/format';
-import type { ApplicationRow, StatusChange } from '@/lib/applications/types';
+import type { ApplicationDetail, ApplicationRow } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
 import type { TableContext } from './applications-table';
+import { ApplicationEvents } from './application-events';
 import { BadgeSelect, EditableText, isSafeUrl, LinkCell, type BadgeChoice } from './cells';
 
 const col = ja.applications.columns;
@@ -36,16 +37,21 @@ export function DetailPanel({
   onDelete: () => Promise<boolean>;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const [history, setHistory] = useState<StatusChange[] | null>(null);
+  const [detail, setDetail] = useState<ApplicationDetail | null>(null);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [deleting, setDeleting] = useState(false);
   const { readOnly, workspaceId, timezone } = ctx;
 
-  // 開啟時、以及 server 確認更新後（updatedAt 變了）重新讀紀錄
+  // 開啟時、以及 server 確認更新後（updatedAt 變了）重新讀紀錄和行程
   useEffect(() => {
     let alive = true;
-    fetchStatusHistory(workspaceId, row.id)
-      .then((h) => alive && setHistory(h))
-      .catch(() => alive && setHistory([]));
+    fetchApplicationDetail(workspaceId, row.id)
+      .then((d) => {
+        if (!alive) return;
+        setDetail(d);
+        setLoadedAt(Date.now()); // 判斷行程是否已結束的基準時間（render 中不能呼叫 Date.now）
+      })
+      .catch(() => alive && setDetail({ history: [], events: [] }));
     return () => {
       alive = false;
     };
@@ -159,14 +165,23 @@ export function DetailPanel({
           </dl>
 
           <section>
-            <h3 className="mb-2 text-sm font-semibold">{t.history}</h3>
-            {history === null ? (
+            <h3 className="mb-2 text-sm font-semibold">{t.events}</h3>
+            {detail === null ? (
               <p className="text-xs text-stone-400">…</p>
-            ) : history.length === 0 ? (
+            ) : (
+              <ApplicationEvents workspaceId={workspaceId} timezone={timezone} events={detail.events} now={loadedAt} />
+            )}
+          </section>
+
+          <section>
+            <h3 className="mb-2 text-sm font-semibold">{t.history}</h3>
+            {detail === null ? (
+              <p className="text-xs text-stone-400">…</p>
+            ) : detail.history.length === 0 ? (
               <p className="text-xs text-stone-500">{t.noHistory}</p>
             ) : (
               <ol className="space-y-1 text-sm">
-                {history.map((h, i) => (
+                {detail.history.map((h, i) => (
                   <li key={`${h.changedAt}-${i}`} className="flex flex-wrap gap-x-3">
                     <span>{h.fromLabel ? `${h.fromLabel} → ${h.toLabel}` : h.toLabel}</span>
                     <span className="text-xs leading-5 text-stone-500 tabular-nums">{formatDateTime(h.changedAt, timezone)}</span>

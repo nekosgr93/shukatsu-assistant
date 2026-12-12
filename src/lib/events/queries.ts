@@ -3,7 +3,8 @@ import { and, asc, eq, gt, lt } from 'drizzle-orm';
 import { withUser } from '@/lib/db';
 import { applications, events } from '@/lib/db/schema';
 import { getOwnedWorkspace, getProfile, todayIn, type Workspace } from '@/lib/workspaces/queries';
-import { parseCalendarParams, toIso, visibleRange, type CalendarView, type LocalDate } from './time';
+import { homeRange } from './agenda';
+import { parseCalendarParams, toIso, utcToLocal, visibleRange, type CalendarView, type LocalDate } from './time';
 import type { ApplicationChoice, CalendarEvent } from './types';
 
 /** 行程的欄位（select 用，company 要 left join applications）。 */
@@ -67,4 +68,29 @@ export async function loadCalendarPage(
     events: rows.map(toCalendarEvent),
     applications: apps,
   };
+}
+
+/** 首頁的資料：現在起 14 天內（含進行中）的行程。 */
+export async function loadHomePage(workspaceId: string): Promise<{
+  workspace: Workspace;
+  timezone: string;
+  today: LocalDate;
+  events: CalendarEvent[];
+}> {
+  const [workspace, profile] = await Promise.all([getOwnedWorkspace(workspaceId), getProfile()]);
+  // 只讀一次時鐘，today 由同一個 now 推出，避免跨午夜時兩者差一天
+  const now = new Date().toISOString();
+  const today = utcToLocal(now, profile.timezone).slice(0, 10);
+  const range = homeRange(now, today, profile.timezone);
+
+  const rows = await withUser((tx) =>
+    tx
+      .select(eventColumns)
+      .from(events)
+      .leftJoin(applications, eq(applications.id, events.applicationId))
+      .where(and(eq(events.workspaceId, workspace.id), gt(events.endsAt, range.from), lt(events.startsAt, range.to)))
+      .orderBy(asc(events.startsAt)),
+  );
+
+  return { workspace, timezone: profile.timezone, today, events: rows.map(toCalendarEvent) };
 }

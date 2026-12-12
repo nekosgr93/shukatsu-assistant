@@ -3,7 +3,7 @@ import {
   changeStatus,
   createApplication,
   deleteApplications,
-  fetchStatusHistory,
+  fetchApplicationDetail,
   setPriority,
   updateApplication,
 } from '@/lib/applications/actions';
@@ -152,7 +152,7 @@ describe('archived workspace', () => {
     await expect(changeStatus(ws.id, [row.id], ws.options['内定'])).resolves.toMatchObject(readOnly);
     await expect(setPriority(ws.id, [row.id], 'high')).resolves.toMatchObject(readOnly);
     await expect(deleteApplications(ws.id, [row.id])).resolves.toMatchObject(readOnly);
-    await expect(fetchStatusHistory(ws.id, row.id)).resolves.toHaveLength(1);
+    expect((await fetchApplicationDetail(ws.id, row.id)).history).toHaveLength(1);
     expect(await stored(row.id)).toMatchObject({ stage: 1, priority: 'normal' });
   });
 });

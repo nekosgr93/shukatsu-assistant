@@ -180,6 +180,9 @@ export const ja = {
       close: '閉じる',
       history: '進捗の履歴',
       noHistory: 'まだ進捗の変更はありません。',
+      events: '予定',
+      noEvents: '予定はありません。',
+      ended: '終了',
       postingText: '求人原文',
       delete: 'この応募を削除',
       confirmDelete: (company: string) => `「${company}」の応募を削除します。元に戻せません。`,
@@ -313,6 +316,14 @@ export const ja = {
     dayTitle: (y: number, m: number, d: number) => `${y}年${m}月${d}日`,
   },
 
+  home: {
+    title: '今後の予定（14日間）',
+    today: '今日',
+    tomorrow: '明日',
+    empty: '14日以内の予定はありません。',
+    openCalendar: 'カレンダーを開く',
+  },
+
   events: {
     kinds: {
       casual: 'カジュアル面談',
@@ -367,10 +378,6 @@ export const ja = {
     noteTooLong: 'メモは 5000 文字以内で入力してください。',
     notFound: '予定が見つかりません。',
     applicationNotFound: '応募が見つかりません。',
-  },
-
-  placeholder: {
-    comingSoon: 'この画面は準備中です。',
   },
 
   notFound: {
