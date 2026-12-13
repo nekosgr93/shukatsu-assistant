@@ -1,13 +1,13 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { auth } from './auth';
 
-// 登入、註冊、密碼重設等 Auth 操作在瀏覽器端執行，見 ./client-auth.ts。
+// 登入（Google）在瀏覽器端執行，見 src/app/(auth)/google-button.tsx。
 
-/** 只登出目前這個裝置。 */
+/** 登出目前這個裝置：刪除這個 session，並清掉 cookie。 */
 export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut({ scope: 'local' });
+  await auth.api.signOut({ headers: await headers() });
   redirect('/login');
 }
