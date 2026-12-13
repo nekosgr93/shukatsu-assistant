@@ -57,8 +57,8 @@
 
 ### Task 0: 建立分支
 
-- [ ] **Step 1:** 捨棄工作區裡 `package.json` / `pnpm-lock.yaml` 還沒 commit 的 `supabase` CLI 升級（3.5.0 → 3.6.0），使用者已同意：`git restore package.json pnpm-lock.yaml`。然後從 `main` 建立分支 `feat/neon-migration`。
-- [ ] **Step 2:** commit spec 和這份計劃：
+- [x] **Step 1:** 捨棄工作區裡 `package.json` / `pnpm-lock.yaml` 還沒 commit 的 `supabase` CLI 升級（3.5.0 → 3.6.0），使用者已同意：`git restore package.json pnpm-lock.yaml`。然後從 `main` 建立分支 `feat/neon-migration`。
+- [x] **Step 2:** commit spec 和這份計劃：
 
 ```bash
 git add docs/superpowers/specs/2026-12-13-neon-migration-design.md docs/superpowers/plans/2026-12-13-neon-migration.md
@@ -84,7 +84,7 @@ git commit -m "docs: Neon 遷移的設計與計劃 (#14)"
   - DB 角色 `app_user`、函式 `app.current_user_id() returns text`。
   - `pnpm db:migrate`
 
-- [ ] **Step 1: 本機 Postgres**
+- [x] **Step 1: 本機 Postgres**
 
 `docker-compose.yml`：服務 `db`，image `postgres:17`，`POSTGRES_PASSWORD=postgres`，host port `5433:5432`，volume 保存資料，`./db/local-init.sql` 掛到 `/docker-entrypoint-initdb.d/`。
 
@@ -93,7 +93,7 @@ git commit -m "docs: Neon 遷移的設計與計劃 (#14)"
 Run: `docker compose up -d db`，然後 `docker compose exec db psql -U postgres -c "\du"`
 Expected: 看到 `app_server`，屬性有 `No inheritance`。
 
-- [ ] **Step 2: dbmate**
+- [x] **Step 2: dbmate**
 
 安裝 `dbmate`（devDependency）。`package.json` 新增：
 
@@ -110,7 +110,7 @@ DATABASE_ADMIN_URL=postgres://postgres:postgres@localhost:5433/postgres
 
 `.env.example` 的兩個 DATABASE 變數加上同樣格式的本機範例值。確認 dbmate 在 `.env.local` 不存在時（CI）不會報錯；會報錯的話，CI 改成直接呼叫 `pnpm exec dbmate -e DATABASE_ADMIN_URL --no-dump-schema --wait migrate`。
 
-- [ ] **Step 3: 起點 migration**
+- [x] **Step 3: 起點 migration**
 
 `db/migrations/20261213000001_baseline.sql`，`-- migrate:up` 放全部內容，`-- migrate:down` 留空並註解「起點不提供 down」。內容是 `supabase/migrations` 10 個檔案套用完的**最終狀態**，依下面規則改寫：
 
@@ -156,12 +156,12 @@ grant select, insert, update, delete
 
 profile trigger：`public.handle_new_user()`，`security definer`、`set search_path = ''`，`after insert on public.users`。display name 是 `left(coalesce(nullif(btrim(new.name), ''), split_part(new.email, '@', 1)), 50)`，notify_email 是 `new.email`。`revoke execute ... from public`。
 
-- [ ] **Step 4: 套用 migration**
+- [x] **Step 4: 套用 migration**
 
 Run: `pnpm db:migrate`
 Expected: `Applying: 20261213000001_baseline.sql`，沒有錯誤。再跑一次沒有任何輸出（已套用）。
 
-- [ ] **Step 5: `schema.ts`、`withUser`、`client.ts`、`AuthUser`**
+- [x] **Step 5: `schema.ts`、`withUser`、`client.ts`、`AuthUser`**
 
 - `schema.ts`：`profiles.userId`、`workspaces.ownerId` 改成 `text`；新增四張 auth 表格的 Drizzle 定義（TS 欄位名稱用 Better Auth 的 camelCase：`emailVerified`、`userId`、`expiresAt`、`accountId`、`providerId` 等）。開頭註解的 `supabase/migrations` 改成 `db/migrations`。
 - `require-user.ts`：新增 `AuthUser`，`requireUser` 回傳 `{ user: { id: user.id, email: user.email ?? '' } }`（這個 task 還是 Supabase，只換型別）。
@@ -172,13 +172,13 @@ Expected: `Applying: 20261213000001_baseline.sql`，沒有錯誤。再跑一次�
 Run: `pnpm db:check`
 Expected: 沒有任何問題（含四張 auth 表格）。
 
-- [ ] **Step 6: 測試基礎**
+- [x] **Step 6: 測試基礎**
 
 - `tests/helpers/users.ts`：`createTestUser(label, name = label)` 用 `tests/helpers/db.ts` 的 `admin` 插入 `users`（`id` 用 `randomUUID()`、`email` 維持 `${label}-xxxxxxxx@test.invalid`、`email_verified` true）；`deleteTestUser` 刪 `users` 那一筆。不再 import supabase-js。
 - `tests/setup/global-db.ts`：連線失敗訊息改成「先に `docker compose up -d db` と `pnpm db:migrate` を実行してください」；清理改成 `delete from users where email like '%@test.invalid'`。
 - `tests/setup/local-only.ts`：檢查的變數只剩 `DATABASE_URL`、`DATABASE_ADMIN_URL`，訊息裡的 Supabase 改成「ローカルの Postgres」。
 
-- [ ] **Step 7: 寫新的失敗測試**
+- [x] **Step 7: 寫新的失敗測試**
 
 `tests/db/auth-tables.test.ts`：
 
@@ -211,7 +211,7 @@ it('falls back to the email local part when the name is empty', async () => {
 Run: `pnpm test`
 Expected: 在這一步之前寫的程式碼都完成的話應該已經通過；如果有失敗，修正 migration 或 helper 直到通過。新測試至少要在改錯 trigger 或拿掉 `nullif` 時會失敗（手動改一下確認一次再改回來）。
 
-- [ ] **Step 8: CI**
+- [x] **Step 8: CI**
 
 `.github/workflows/vitest.yml`：
 - 拿掉 Start Supabase 和 Set test env。
@@ -221,7 +221,7 @@ Expected: 在這一步之前寫的程式碼都完成的話應該已經通過；�
 
 推上去之前先在本機確認 `pnpm test` 全部通過。
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add docker-compose.yml db package.json pnpm-lock.yaml .env.example src/lib/db src/lib/auth/require-user.ts src/lib/events/constants.ts tests .github/workflows/vitest.yml
@@ -244,7 +244,7 @@ git commit -m "feat: DB 改用一般 Postgres 與 dbmate，RLS 改用 app.curren
   - `export const authClient`（`src/lib/auth/auth-client.ts`）
   - `requireUser()`、`redirectIfLoggedIn()` 簽名不變
 
-- [ ] **Step 1: 安裝和設定**
+- [x] **Step 1: 安裝和設定**
 
 安裝 `better-auth`。先讀它的 Next.js 整合和 Drizzle adapter 文件，以及 `node_modules/next/dist/docs/` 的 proxy 和 route handler 文件。
 
@@ -265,7 +265,7 @@ git commit -m "feat: DB 改用一般 Postgres 與 dbmate，RLS 改用 app.curren
 
 `.env.local` 和 `.env.example` 新增 `BETTER_AUTH_SECRET`、`BETTER_AUTH_URL=http://localhost:3000`、`GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET`（`.env.local` 的 secret 用 `openssl rand -base64 32` 產生；Google 的值留空，等使用者在 Task 4 填）。CI 的 `env` 加上 `BETTER_AUTH_SECRET` 的測試用假值，Google 兩個給假值。
 
-- [ ] **Step 2: 寫刪除帳號的失敗測試**
+- [x] **Step 2: 寫刪除帳號的失敗測試**
 
 `tests/db/account.test.ts`：
 
@@ -292,7 +292,7 @@ it('deleteAccount does nothing when the confirmation text does not match', async
 Run: `pnpm vitest run --project db tests/db/account.test.ts`
 Expected: FAIL（目前 `deleteAccount` 還在呼叫 Supabase 的 admin API）。
 
-- [ ] **Step 3: 改寫 auth 相關程式碼**
+- [x] **Step 3: 改寫 auth 相關程式碼**
 
 - `require-user.ts`：`requireUser` 和 `redirectIfLoggedIn` 改用 `auth.api.getSession({ headers: await headers() })`，`requireUser` 維持 React `cache`，回傳 `AuthUser`。
 - `proxy.ts`：把 `updateSession` 的邏輯直接寫在這裡，改用 Better Auth 的 session cookie 判斷（`getSessionCookie`，import 路徑照文件）。只做導向；公開路徑是 `/login`、`/auth/error`、`/api/auth`。刪除 `src/lib/supabase/session.ts`。
@@ -305,7 +305,7 @@ Expected: FAIL（目前 `deleteAccount` 還在呼叫 Supabase 的 admin API）�
 - `ja.ts`：新增 `loginFailedTitle: 'ログインできませんでした'`、`loginFailed: 'Google でのログインに失敗しました。もう一度お試しください。'`；刪除只有 Email 登入在用的 key（刪完跑 `pnpm exec tsc --noEmit` 確認沒有人引用）。
 - 刪除這個 task 的 Delete 清單裡的檔案。
 
-- [ ] **Step 4: 跑測試**
+- [x] **Step 4: 跑測試**
 
 Run: `pnpm test`
 Expected: 全部 PASS，包含 `account.test.ts`。
@@ -313,7 +313,7 @@ Expected: 全部 PASS，包含 `account.test.ts`。
 Run: `pnpm lint` 和 `pnpm exec tsc --noEmit`
 Expected: 沒有錯誤。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A src tests .env.example .github/workflows/vitest.yml package.json pnpm-lock.yaml db
@@ -328,7 +328,7 @@ git commit -m "feat: 登入改用 Better Auth，只保留 Google (#14)"
 - Delete: `supabase/`、`src/lib/supabase/`
 - Modify: `package.json`、`.env.example`、`.env.local`、`AGENTS.md`、`phase_1.md`、`README.md`
 
-- [ ] **Step 1: 移除套件和檔案**
+- [x] **Step 1: 移除套件和檔案**
 
 `pnpm remove @supabase/ssr @supabase/supabase-js supabase`，刪除 `supabase/`、`src/lib/supabase/`。
 
@@ -337,18 +337,18 @@ git commit -m "feat: 登入改用 Better Auth，只保留 Google (#14)"
 Run: `git grep -n -i supabase -- src tests .github package.json .env.example scripts`
 Expected: 沒有結果。
 
-- [ ] **Step 2: 文件**
+- [x] **Step 2: 文件**
 
 - `AGENTS.md` 的「測試」：db 測試需要本機 Postgres（`docker compose up -d db`、`pnpm db:migrate`），取代 `supabase start`。保留其餘內容。
 - `phase_1.md`：註冊與登入、密碼重設、頁面清單、架構圖、技術選擇表、資料表說明、完成條件裡的 Supabase 和 Email 登入，改成 Google 登入（Better Auth）和 Neon。密碼重設那一列刪除。
 - `README.md`：有本機開發步驟的話，改成 Docker + `pnpm db:migrate`，並寫上 Google OAuth client 的設定方法（Task 4 Step 1 的內容）。
 
-- [ ] **Step 3: 全部驗證**
+- [x] **Step 3: 全部驗證**
 
 Run: `pnpm test`、`pnpm lint`、`pnpm build`
 Expected: 全部成功。
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add -A
@@ -387,3 +387,27 @@ Google Cloud Console → 建立專案 → OAuth consent screen（External，scop
 - [ ] **Step 4: 停用 Supabase**
 
 確認舊的 Supabase 專案沒有要留的資料後，在 Supabase dashboard 停用或刪除。
+
+---
+
+## 實作時和計劃不同的地方
+
+Task 1–3 已完成，Task 4 由使用者手動執行。
+
+- **連線字串**：本機和 CI 的 `DATABASE_URL`、`DATABASE_ADMIN_URL` 用 `127.0.0.1` 並加上 `?sslmode=disable`。dbmate 預設 `sslmode=require`，連本機 Postgres 會失敗。
+- **CI 套用 migration**：直接呼叫 `pnpm exec dbmate -e DATABASE_ADMIN_URL --no-dump-schema --wait migrate`，不用 `pnpm db:migrate`（CI 沒有 `.env.local`）。已在沒有 `local-init.sql` 的臨時 Postgres 上確認可行（等同 Neon 的情況）。
+- **測試順序**：Task 1 的新測試寫在 migration 之後（照計劃順序），用故意弄壞程式碼確認測試抓得到：trigger 不讀 name → profile 測試失敗；`set_config(..., false)` → 連線池測試失敗。
+- **多加的東西**：`sessions.user_id`、`accounts.user_id`、`verifications.identifier` 的 index；「名字超過 50 字會被截斷」的測試。
+- **Better Auth 欄位比對**：沒有跑 CLI 的 `generate`，改成直接比對 `@better-auth/core` 1.7.30 的 `dist/db/get-tables.mjs`（同一個來源，CLI 需要額外的設定檔）。欄位完全一致，migration 不用改。
+- **登入頁**：刪除 `login-form.tsx`，`login/page.tsx` 直接放 `GoogleLoginButton`（唯一的操作，用 primary 樣式）。
+- **刪除帳號**：`auth.api.signOut` 整段包在 try/catch（`headers()` 在 request 外會在 `.catch` 生效前就丟例外）。
+- **`NEXT_PUBLIC_SITE_URL`**：spec 說保留，但刪掉 `client-auth.ts` 之後沒有任何程式碼使用，所以一併刪除。
+- **README**：原本只有 create-next-app 的範本，沒有本機開發步驟。新增「本機開發」（Docker、`pnpm db:migrate`、Google OAuth client 設定）和「正式環境（Neon）」兩節。
+- **`phase_1.md`**：「背景工作使用 service role 連線」改成「不經過使用者的 session（不用 withUser）」。
+
+### 最終 review 後的修正
+
+- **session cookie 不會延長**：Better Auth 每天延長一次 DB 裡的 session，但頁面（Server Component）裡寫不了 cookie，瀏覽器的 cookie 照樣 7 天後過期，每天使用的人也會每週被登出一次。改成 `proxy.ts` 在有 session cookie 時呼叫 `auth.api.getSession({ asResponse: true })`，把回傳的 `set-cookie` 轉給瀏覽器；session 無效時也直接導向 `/login`。測試：`tests/db/proxy.test.ts`。另外在 build 後的 server 上用真的 session 確認過。
+- **state 解析前的 OAuth 錯誤**（state cookie 對不上、回上一頁、按兩次）原本會落到 Better Auth 內建的英文錯誤頁。`auth.ts` 加上 `onAPIError: { errorURL: '/auth/error' }`。測試：`tests/db/auth-errors.test.ts`。
+- **本機 Postgres 只綁 localhost**：`docker-compose.yml` 的 port 改成 `127.0.0.1:5433:5432`，同一個網路的其他機器連不進來。
+- 補上漏改的註解：`src/lib/db/client.ts`（auth 也會直接使用）、`vitest.config.mts`（Supabase → Postgres）。

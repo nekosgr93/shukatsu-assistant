@@ -183,3 +183,8 @@ Google 登入目前從來沒有設定過（`NEXT_PUBLIC_GOOGLE_AUTH_ENABLED=fals
 - migrations 資料夾的位置（dbmate 預設是 `db/migrations`）和 dbmate 的 schema dump 要不要關掉。
 - Neon 專案的 Postgres 版本和區域（盡量靠近東京）。
 - 本機設定 `app_server` 密碼的方式（例如 docker-compose 的 init script，或 `pnpm db:migrate` 之後跑一個 seed）。
+
+## 實作後的補充
+
+- `NEXT_PUBLIC_SITE_URL` 刪掉 Email 登入後已經沒有程式碼使用，所以一併刪除（本文「環境變數」原本寫保留）。
+- `proxy.ts` 不只看 cookie 在不在：有 session cookie 時會查一次 session，讓 Better Auth 能延長瀏覽器的 cookie（頁面裡寫不了 cookie）。仍然只做導向，權限檢查還是在頁面和 Server Action 裡。詳見計劃最後的「實作時和計劃不同的地方」。

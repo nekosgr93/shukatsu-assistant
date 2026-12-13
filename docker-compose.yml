@@ -7,7 +7,8 @@ services:
     environment:
       POSTGRES_PASSWORD: postgres
     ports:
-      - '5433:5432'
+      # 只綁 localhost：不讓同一個網路的其他機器連進來（密碼是固定的 postgres）
+      - '127.0.0.1:5433:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./db/local-init.sql:/docker-entrypoint-initdb.d/local-init.sql:ro

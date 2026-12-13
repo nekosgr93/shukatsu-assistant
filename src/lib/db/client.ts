@@ -3,7 +3,8 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
 
-// 直連 Postgres 的連線。只給 ./index.ts 使用：其他地方一律透過 withUser，不要直接 import 這個檔案。
+// 直連 Postgres 的連線。只給 ./index.ts（withUser）和 src/lib/auth/（auth.ts、users.ts：auth 表格不經過 withUser）使用，
+// 其他地方一律透過 withUser，不要直接 import 這個檔案。
 // 連線角色是 app_server：不切換成 app_user 就沒有任何應用資料表的權限。
 
 function connect() {

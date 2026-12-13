@@ -22,6 +22,9 @@ export const auth = betterAuth({
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
     },
   },
+  // OAuth 的 state 解析前就失敗時（state cookie 對不上等）也導向自己的日文錯誤頁，
+  // 不用 Better Auth 內建的英文錯誤頁。state 解析後的失敗由 errorCallbackURL 處理（google-button.tsx）。
+  onAPIError: { errorURL: '/auth/error' },
   // Server Action 裡設定的 cookie（登出等）要透過 Next 的 cookies() 寫回去。必須放在最後。
   plugins: [nextCookies()],
 });
