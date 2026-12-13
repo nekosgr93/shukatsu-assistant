@@ -10,7 +10,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:unit": "vitest run --project unit --project component",
-    "db:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-db-schema.mjs"
+    "db:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-db-schema.mjs",
+    "db:migrate": "dbmate --env-file .env.local -e DATABASE_ADMIN_URL --no-dump-schema --wait migrate"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -39,6 +40,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
+    "dbmate": "^2.39.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "jsdom": "^31.0.1",

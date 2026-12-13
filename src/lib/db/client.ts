@@ -4,12 +4,12 @@ import postgres from 'postgres';
 import * as schema from './schema';
 
 // 直連 Postgres 的連線。只給 ./index.ts 使用：其他地方一律透過 withUser，不要直接 import 這個檔案。
-// 連線角色是 app_server：不切換成 authenticated 就沒有任何資料表權限。
+// 連線角色是 app_server：不切換成 app_user 就沒有任何應用資料表的權限。
 
 function connect() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set');
-  // prepare: false — 正式環境走 Supabase 連線池的 transaction 模式，不支援 prepared statements。
+  // prepare: false — 正式環境走 Neon 的 pooled connection（transaction 模式），不支援 prepared statements。
   return postgres(url, { prepare: false });
 }
 

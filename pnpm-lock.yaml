@@ -248,6 +248,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
+      dbmate:
+        specifier: ^2.39.0
+        version: 2.39.0
       eslint:
         specifier: ^10
         version: 10.16.0(jiti@2.7.0)
@@ -359,6 +362,41 @@ packages:
 
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
+
+  '@dbmate/darwin-arm64@2.39.0':
+    resolution: {integrity: sha512-+XFR3jqGCzFHbbS3xGhFkXmQC+TdVomZXRj/HjFX//NFi5y3VzdUqQrA5IoULW6/BRDP84kcUDgsMw2BKUjjaQ==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@dbmate/darwin-x64@2.39.0':
+    resolution: {integrity: sha512-WyS/fZ670qGqhNzR2MfWZ1+RRKTvuRYY/TbQBSkqvpZMh9ei5ItYDEsZs3XlSCWcx0KSWt/r6xfpVBlA9su3BA==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@dbmate/linux-arm64@2.39.0':
+    resolution: {integrity: sha512-Fk4mnvIsCAtcHYaUE2Zxcpcp2sDyEEV2eNhnln/PMNR5Xw2XIbVUpQHj6u88RMF3iMhjpj93RSHJIXRcquAzsQ==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@dbmate/linux-arm@2.39.0':
+    resolution: {integrity: sha512-hCAzgU6F3BMUj82QAsfYimI9FVREpe7LIXVjzeQia9sJxeLBTLpO4ZHZ8IObywSwN+3YMwbktPpJtEnD+lpQMQ==}
+    cpu: [arm]
+    os: [linux]
+
+  '@dbmate/linux-ia32@2.39.0':
+    resolution: {integrity: sha512-VrUGZijuwkffmpWt58w9EJzfeKIuYfGbkEflgKQWJsWp+JC3aJc+318ll67zen1aTZoUYPup7ZqaeZuf8buNHQ==}
+    cpu: [ia32]
+    os: [linux]
+
+  '@dbmate/linux-x64@2.39.0':
+    resolution: {integrity: sha512-XcoMtU2UnWvKxxe6MQX49fzUsueKNU4pirUZt3ZdGALdm8mTnOJ8jzYRqWQO8zZ/Sks82BpY2NPGQBCItcMa2w==}
+    cpu: [x64]
+    os: [linux]
+
+  '@dbmate/win32-x64@2.39.0':
+    resolution: {integrity: sha512-mKggJ09K7Kp2YrvsIi2fdJvAIw2LvQdtFJ71+7rnfNmxUHVrGEjmjhWusokkkl7Kq1Bw0ruquCLOzNRkGZZuPA==}
+    cpu: [x64]
+    os: [win32]
 
   '@ecies/ciphers@0.2.7':
     resolution: {integrity: sha512-gpl+Ipy9BY+MM9S9MGm9+DpvUIwdIaRDSJuDuV67ByLUxEocz/sLlxyX0keKOC1eFl9H0pAWdtMh1TlWs8J4/Q==}
@@ -1554,6 +1592,10 @@ packages:
 
   date-fns@4.4.0:
     resolution: {integrity: sha512-+1UMbeh68lH1SegH83CGWwpb6OHHbpSgr3+s5Eww5M4CAgswBpoWS0AjTOfEJ33HiYKz1hdj/KTFprzXHmq/6w==}
+
+  dbmate@2.39.0:
+    resolution: {integrity: sha512-eijLWUF4TWxxaqccI99WiyGOZBgxhh7z6RsslIXFezwtlT+YnxzKKQ0RAxsQ73erVpenJ0mjM3GyjBmK+kCMIA==}
+    hasBin: true
 
   debug@3.2.7:
     resolution: {integrity: sha512-CFjzYYAi4ThfiQvizrFQevTTXHtnCqWfe7x1AhgEscTz6ZbLbfoLRLPugTQyBth6f8ZERVUSyWHFD/7Wu4t1XQ==}
@@ -3190,6 +3232,27 @@ snapshots:
 
   '@date-fns/tz@1.5.0': {}
 
+  '@dbmate/darwin-arm64@2.39.0':
+    optional: true
+
+  '@dbmate/darwin-x64@2.39.0':
+    optional: true
+
+  '@dbmate/linux-arm64@2.39.0':
+    optional: true
+
+  '@dbmate/linux-arm@2.39.0':
+    optional: true
+
+  '@dbmate/linux-ia32@2.39.0':
+    optional: true
+
+  '@dbmate/linux-x64@2.39.0':
+    optional: true
+
+  '@dbmate/win32-x64@2.39.0':
+    optional: true
+
   '@ecies/ciphers@0.2.7(@noble/ciphers@1.3.0)':
     dependencies:
       '@noble/ciphers': 1.3.0
@@ -4171,6 +4234,16 @@ snapshots:
       is-data-view: 1.0.2
 
   date-fns@4.4.0: {}
+
+  dbmate@2.39.0:
+    optionalDependencies:
+      '@dbmate/darwin-arm64': 2.39.0
+      '@dbmate/darwin-x64': 2.39.0
+      '@dbmate/linux-arm': 2.39.0
+      '@dbmate/linux-arm64': 2.39.0
+      '@dbmate/linux-ia32': 2.39.0
+      '@dbmate/linux-x64': 2.39.0
+      '@dbmate/win32-x64': 2.39.0
 
   debug@3.2.7:
     dependencies:
