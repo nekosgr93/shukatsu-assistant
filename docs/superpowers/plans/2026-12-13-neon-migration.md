@@ -363,11 +363,11 @@ git commit -m "chore: 移除 Supabase (#14)"
 
 這個 task 由使用者執行，Claude 提供步驟並在旁邊協助。
 
-- [ ] **Step 1: Google OAuth client**
+- [x] **Step 1: Google OAuth client**
 
 Google Cloud Console → 建立專案 → OAuth consent screen（External，scope 只要 `openid`、`email`、`profile`，自己加為 test user 或直接發布）→ Credentials 建立 OAuth client ID（Web application）。Authorized redirect URI：`http://localhost:3000/api/auth/callback/google`（路徑以 Better Auth 文件為準）。把 client ID / secret 填進 `.env.local`。
 
-- [ ] **Step 2: 本機手動確認**
+- [x] **Step 2: 本機手動確認**
 
 使用者啟動 dev server，確認：
 - 沒有登入時打開 `/` 會被導向 `/login`
@@ -380,7 +380,7 @@ Google Cloud Console → 建立專案 → OAuth consent screen（External，scop
 - [ ] **Step 3: Neon**
 
 1. 建立 Neon 專案，Postgres 17，區域選離東京最近的。
-2. 用擁有者角色的連線字串當 `DATABASE_ADMIN_URL` 套用 migration：`pnpm exec dbmate -e DATABASE_ADMIN_URL --no-dump-schema migrate`（在 shell 裡設定 `DATABASE_ADMIN_URL`，不要寫進 `.env.local`）。
+2. 用擁有者角色、非 pooled（host 沒有 `-pooler`）的連線字串當 `DATABASE_ADMIN_URL` 套用 migration：`pnpm exec dbmate -e DATABASE_ADMIN_URL --no-dump-schema migrate`（在 shell 裡設定 `DATABASE_ADMIN_URL`，不要寫進 `.env.local`）。
 3. 在 Neon 的 SQL Editor 執行 `alter role app_server login password '<隨機產生的長密碼>'`。
 4. 正式環境的 `DATABASE_URL` 用 `app_server` 和 Neon 的 pooled 連線字串。部署時再設定，`.env.prod` 由使用者自己更新。
 
