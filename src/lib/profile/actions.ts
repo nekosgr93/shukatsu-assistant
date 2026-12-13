@@ -2,14 +2,15 @@
 
 import { eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { firstIssue, pickValues, type ActionResult } from '@/lib/action-result';
+import { auth } from '@/lib/auth/auth';
 import { requireUser } from '@/lib/auth/require-user';
+import { deleteUser } from '@/lib/auth/users';
 import { withUser } from '@/lib/db';
 import { pgErrorOf } from '@/lib/db/errors';
 import { profiles } from '@/lib/db/schema';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { createClient } from '@/lib/supabase/server';
 import { ja } from '@/messages/ja';
 import { ACCOUNT_DELETE_CONFIRMATION, profileSchema } from './schemas';
 
@@ -50,7 +51,7 @@ export async function updateProfile(
   return { ok: true, message: ja.common.saved };
 }
 
-/** 刪除帳號：DB 的 cascade 會一併刪除 profile、workspace 與其下所有資料。 */
+/** 刪除帳號：DB 的 cascade 會一併刪除 profile、session、workspace 與其下所有資料。 */
 export async function deleteAccount(
   _prev: ActionResult | null,
   formData: FormData,
@@ -61,12 +62,15 @@ export async function deleteAccount(
     return { ok: false, error: ja.profile.deleteMismatch };
   }
 
-  // 帳號由 Supabase Auth 管理，用 Auth 的管理 API 刪除（不是 Data API）。
-  const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
-  if (error) return { ok: false, error: ja.common.unexpectedError };
+  try {
+    await deleteUser(user.id);
+  } catch {
+    return { ok: false, error: ja.common.unexpectedError };
+  }
 
-  // 帳號已不存在，登出只是為了清掉這個瀏覽器的 cookie，失敗也沒關係。
-  const supabase = await createClient();
-  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+  // 帳號和 session 已不存在，登出只是為了清掉這個瀏覽器的 cookie，失敗也沒關係。
+  try {
+    await auth.api.signOut({ headers: await headers() });
+  } catch {}
   redirect('/login');
 }

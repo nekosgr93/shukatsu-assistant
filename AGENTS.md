@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## 測試
 
-- `pnpm test`：全部（unit、db、component）。db 測試需要本機 Supabase（`supabase start`）。
-- `pnpm test:unit`：只跑 unit 和 component，不需要 Supabase。
+- `pnpm test`：全部（unit、db、component）。db 測試需要本機 Postgres：`docker compose up -d db`，第一次（或 migration 有新增時）再跑 `pnpm db:migrate`。
+- `pnpm test:unit`：只跑 unit 和 component，不需要 DB。
 - db 測試直接呼叫 server action，只會連本機（連線字串不是 localhost 就中止），測試使用者是 `*@test.invalid`，跑完會刪除，不會動到手動測試的資料。
 - 寫法與範圍見 `docs/superpowers/specs/2026-12-06-testing-design.md`。

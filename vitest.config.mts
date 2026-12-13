@@ -19,7 +19,7 @@ export default defineConfig({
         },
       },
       {
-        // DB 整合測試：直接呼叫 server action，打本機 Supabase
+        // DB 整合測試：直接呼叫 server action，打本機 Postgres
         extends: true,
         resolve: { alias: { 'server-only': here('./tests/setup/empty.ts') } },
         test: {

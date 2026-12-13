@@ -12,9 +12,41 @@ describe('app_server role', () => {
   const raw = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   afterAll(() => raw.end());
 
-  it('cannot read any table without switching to authenticated (withUser)', async () => {
+  it('cannot read any table without switching to app_user (withUser)', async () => {
     await expect(raw`select * from workspaces`).rejects.toThrow(/permission denied/);
     await expect(raw`select * from applications`).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('pooled connection reuse', () => {
+  // max: 1 → 兩筆交易一定用同一條連線，模擬連線池把連線交給下一個請求。
+  const raw = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  let U: TestUser;
+  let ws: Awaited<ReturnType<typeof makeWorkspace>>;
+
+  beforeAll(async () => {
+    U = await createTestUser('pool');
+    ws = await makeWorkspace(U, 'pool');
+  });
+
+  afterAll(async () => {
+    await raw.end();
+    await deleteTestUser(U);
+  });
+
+  it('a later transaction on the same connection without a user id sees nothing', async () => {
+    const asUser = await raw.begin(async (tx) => {
+      await tx`select set_config('app.user_id', ${U.id}, true)`;
+      await tx`set local role app_user`;
+      return tx`select id from workspaces`;
+    });
+    expect(asUser.map((r) => r.id)).toEqual([ws.id]);
+
+    const anonymous = await raw.begin(async (tx) => {
+      await tx`set local role app_user`;
+      return tx`select id from workspaces`;
+    });
+    expect(anonymous).toHaveLength(0);
   });
 });
 

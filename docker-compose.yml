@@ -1,0 +1,17 @@
+# 本機開發與 db 測試用的 Postgres。版本和 Neon 專案一致。
+# 啟動：docker compose up -d db（第一次啟動時執行 db/local-init.sql）
+# 重建：docker compose down -v && docker compose up -d db && pnpm db:migrate
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      # 只綁 localhost：不讓同一個網路的其他機器連進來（密碼是固定的 postgres）
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/local-init.sql:/docker-entrypoint-initdb.d/local-init.sql:ro
+
+volumes:
+  db-data:

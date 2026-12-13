@@ -7,6 +7,29 @@ jobs:
   vitest:
     runs-on: ubuntu-latest
 
+    # db 測試用的 Postgres（版本和 Neon 專案、docker-compose.yml 一致）。都是本機位址，db 測試的本機檢查會通過。
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable
+      DATABASE_URL: postgresql://app_server:app_server_local@127.0.0.1:5432/postgres?sslmode=disable
+      # Better Auth 載入時需要的值。測試不走 Google 登入，都是假值。
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-for-anything-real-0123456789
+      BETTER_AUTH_URL: http://localhost:3000
+      GOOGLE_CLIENT_ID: ci-dummy
+      GOOGLE_CLIENT_SECRET: ci-dummy
+
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -18,22 +41,11 @@ jobs:
           runtime: node@26
           cache: true
 
-      # db 測試需要本機 Supabase：啟動時會套用 migrations 和 seed.sql（seed 設定 app_server 的密碼）。
-      # 測試用不到的服務不啟動，縮短時間。
-      - name: Start Supabase
-        run: pnpm exec supabase start -x studio,imgproxy,realtime,storage-api,edge-runtime,logflare,vector,postgres-meta,supavisor
-
-      # 用 supabase status 的值產生測試需要的環境變數（都是本機位址，db 測試的本機檢查會通過）。
-      - name: Set test env
+      # 起點 migration 建立的 app_server 不能登入；CI 沒有 db/local-init.sql，這裡設定和本機一樣的密碼。
+      - name: Migrate database
         run: |
-          eval "$(pnpm exec supabase status -o env)"
-          {
-            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
-            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
-            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
-            echo "DATABASE_ADMIN_URL=$DB_URL"
-            echo "DATABASE_URL=${DB_URL/postgres:postgres@/app_server:app_server_local@}"
-          } >> "$GITHUB_ENV"
+          pnpm exec dbmate -e DATABASE_ADMIN_URL --no-dump-schema --wait migrate
+          psql "$DATABASE_ADMIN_URL" -c "alter role app_server login password 'app_server_local'"
 
       - name: Run Vitest
         run: pnpm vitest run --reporter=default --reporter=github-actions
