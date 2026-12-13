@@ -26,7 +26,7 @@ DB 要重來時：`docker compose down -v && docker compose up -d db && pnpm db:
 ## 正式環境（Neon）
 
 1. 建立 Neon 專案（Postgres 17）。
-2. 用擁有者角色的連線字串套用 migration（只在 shell 裡設定，不要寫進 `.env.local`）：
+2. 用擁有者角色、**非 pooled**（host 沒有 `-pooler`）的連線字串套用 migration（只在 shell 裡設定，不要寫進 `.env.local`）。pooled 連線經過 PgBouncer，跑 migration 可能出問題：
 
    ```bash
    DATABASE_ADMIN_URL='postgresql://...' pnpm exec dbmate -e DATABASE_ADMIN_URL --no-dump-schema migrate
