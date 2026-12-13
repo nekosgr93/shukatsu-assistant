@@ -10,8 +10,7 @@ Step 1 只做兩層：使用者管理，以及 workspace 管理。一個 workspa
 
 | 功能 | 規格 |
 | --- | --- |
-| 註冊與登入 | Email＋密碼，或 Google 帳號。Email 註冊要先點驗證信才能使用。 |
-| 密碼重設 | 輸入 Email，寄出重設連結，連結 1 小時內有效。 |
+| 註冊與登入 | 只用 Google 帳號（第一次登入就建立帳號）。不提供 Email＋密碼，所以不需要寄信服務和密碼重設。 |
 | 個人設定 | 顯示名稱、提醒用 Email（預設為登入 Email）、時區（預設 Asia/Tokyo）、彙整信的開關與寄送時間（見第 5 節）。 |
 | 登出 | 登出目前的裝置。 |
 | 刪除帳號 | 輸入確認文字後刪除，連同所有 workspace 和應募資料一起刪除，無法復原。 |
@@ -198,8 +197,7 @@ URL 抓取和步驟 3 的欄位抽取在背景工作中執行（PDF 的文字擷
 
 | 畫面 | 路徑 | 內容 |
 | --- | --- | --- |
-| 登入、註冊 | /login、/signup | Email＋密碼、Google 登入 |
-| 密碼重設 | /reset-password | 寄送重設連結、設定新密碼 |
+| 登入 | /login | Google 登入；失敗時導向 /auth/error |
 | 建立 workspace | /workspaces/new | 名稱、開始日、備註；第一次登入時自動導向這裡 |
 | 首頁 | /workspaces/\[workspaceId\] | 提醒：今天起未來 14 天的行程，每天一組（今天、明天標示「今日」「明日」，沒有行程的日子不顯示）；登入後的預設畫面 |
 | 應募列表 | /workspaces/\[workspaceId\]/applications | 上方 4 張統計卡片、篩選列、應募表格 |
@@ -216,7 +214,7 @@ URL 抓取和步驟 3 的欄位抽取在背景工作中執行（PDF 的文字擷
 ```mermaid
 flowchart TB
     B["瀏覽器<br/>應募列表、行事曆、設定畫面"] --> N["Next.js（Vercel）<br/>頁面與 API handler<br/>每個 handler 檢查登入與 workspace 擁有者"]
-    N -- 讀寫 --> S["Supabase（東京）<br/>Auth：帳號與登入<br/>PostgreSQL＋RLS"]
+    N -- 讀寫 --> S["Neon<br/>PostgreSQL＋RLS<br/>帳號與 session（Better Auth）"]
     N -- 送出工作 --> J["背景工作<br/>Inngest 或 Trigger.dev<br/>匯入：抓取、擷取、抽欄位<br/>彙整信：每 5 分鐘掃描寄送"]
     J -- 寫回 --> S
     J --> W["求人網站<br/>只抓使用者給的那一頁"]
@@ -224,15 +222,15 @@ flowchart TB
     J --> R["Resend<br/>寄送彙整信"]
 ```
 
-使用者的操作都經過 Next.js 的 API，資料和登入交給 Supabase。職缺匯入要抓網頁、呼叫 LLM，彙整信要定時寄送，這兩件事都放在背景工作執行，結果再寫回資料庫。
+使用者的操作都經過 Next.js 的 API。登入由 Next.js 裡的 Better Auth 處理（Google），帳號、session 和資料都存在 Neon 的 PostgreSQL。職缺匯入要抓網頁、呼叫 LLM，彙整信要定時寄送，這兩件事都放在背景工作執行，結果再寫回資料庫。
 
 | 用途 | 選擇 |
 | --- | --- |
 | 網頁與 API | Next.js（App Router）、TypeScript、Tailwind，部署在 Vercel |
 | 列表元件 | TanStack Table（行內編輯、篩選、排序、欄寬調整） |
 | 行事曆元件 | 自己寫（月、週檢視，不支援拖曳）；日期與時區計算用 date-fns＋@date-fns/tz |
-| 登入 | Supabase Auth（Email＋密碼、Google） |
-| 資料庫 | Supabase PostgreSQL（東京區域），全表啟用 RLS |
+| 登入 | Better Auth（只用 Google），資料存在自己的 DB |
+| 資料庫 | Neon PostgreSQL，應用資料表全部啟用 RLS。migration 用 dbmate 套用（`db/migrations`）；本機和 CI 用 Docker 的 Postgres |
 | 檔案 | 不使用 Storage：PDF 在 API 中直接解析，不保存檔案 |
 | 背景工作與排程 | 匯入工作、每 5 分鐘一次的彙整信掃描。程式先寫成可替換的介面，供應商（Inngest 或 Trigger.dev）之後再選定 |
 | 網頁擷取 | 一般 HTTP 抓取加正文擷取；不使用無頭瀏覽器 |
@@ -244,10 +242,11 @@ flowchart TB
 
 ## 10. 資料模型
 
-關係：使用者 → workspace → 應募、行程；行程可以連結同一個 workspace 的應募。每張表都能追到 workspace 的擁有者，權限一律以此判斷。帳號本身由 Supabase Auth 管理。
+關係：使用者 → workspace → 應募、行程；行程可以連結同一個 workspace 的應募。每張表都能追到 workspace 的擁有者，權限一律以此判斷。帳號由 Better Auth 管理（users、sessions、accounts、verifications），user id 是字串。
 
 | 資料表 | 主要欄位 | 說明 |
 | --- | --- | --- |
+| users | id、name、email | 帳號（Better Auth）。新增時 DB trigger 自動建立 profile |
 | profiles | user\_id、display\_name、notify\_email、timezone、digest\_enabled、digest\_time | 個人設定與彙整信設定 |
 | workspaces | id、owner\_id、name、started\_on、note、archived\_at | archived\_at 有值就是封存 |
 | status\_options | id、workspace\_id、label、stage、color、sort\_order | 進捗選項；stage 為 0（未応募）到 4（内定）的到達階段，或「沿用前一個」 |
@@ -264,19 +263,19 @@ flowchart TB
 
 ## 11. 權限與安全
 
-- **資料隔離**：所有資料表啟用 RLS，規則是「只有 workspace 的 owner 能讀寫」。子資料表透過 workspace\_id 或 application\_id 追到 owner。
+- **資料隔離**：所有應用資料表啟用 RLS，規則是「只有 workspace 的 owner 能讀寫」。auth 表格（users 等）登入時還不知道是誰，不開 RLS，只有 server 能存取。子資料表透過 workspace\_id 或 application\_id 追到 owner。
 - **API 層也要檢查**：每個 API handler 自己確認登入身分和 workspace 擁有者，不只靠 middleware。
 - **封存後唯讀**：封存的 workspace 拒絕所有寫入，API 和 RLS 兩邊都擋。
-- **背景工作也要檢查**：背景工作使用 service role 連線，RLS 不會生效，所以每個工作都要自己確認擁有者與封存狀態。
+- **背景工作也要檢查**：背景工作不經過使用者的 session（不用 withUser），RLS 不會生效，所以每個工作都要自己確認擁有者與封存狀態。
 - **URL 抓取防護（防 SSRF）**：只接受 http 和 https；解析網域後，拒絕內部網路、localhost 和雲端 metadata 位址；實際連線時使用剛才檢查過的 IP，不重新解析網域（防止 DNS rebinding）；重新導向最多 3 次且每次重新檢查；套用第 6 節的逾時與大小上限。這是為了防止有人利用伺服器去打內部服務。
 - **檔案**：只接受 PDF（同時檢查副檔名與檔案內容），上限 4 MB；在 API 中直接解析，不寫入任何儲存空間。
 - **LLM**：只送求人票內容，不送使用者的個人資料。
-- **登入保護**：登入、註冊、密碼重設加上頻率限制。
+- **登入保護**：只用 Google 登入，密碼和頻率限制由 Google 負責。
 - **套件更新**：開啟 Dependabot，追蹤 Next.js 和 React 的安全更新。
 
 ## 12. 完成標準
 
-- [ ] 能用 Email＋密碼和 Google 註冊、登入、登出，忘記密碼可以重設（Email＋密碼已確認；Google 等 OAuth client）
+- [ ] 能用 Google 註冊、登入、登出（等 OAuth client 設定好後手動確認）
 - [x] 能建立、切換、編輯、封存、刪除 workspace；封存後無法編輯
 - [x] 列表顯示会社、職種、業界、順位、進捗、更新日、メモ，且都能直接編輯
 - [x] 篩選、排序、搜尋可用，Save 後重新整理頁面仍然保留，Reset 可清除
