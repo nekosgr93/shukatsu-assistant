@@ -17,6 +17,7 @@
 - 預設來源（新 workspace）：`自己応募` 是 green，`LinkedInヘッドハンター` 是 blue，依序 sort_order 10、20。
 - 選項名稱 1–50 字（trim 後），同一個 workspace 內不能重複。顏色用 `STATUS_COLORS`。
 - 刪除來源：應募留著，`source_option_id` 變 null。進捗選項的行為（使用中不能刪）不能改變。
+- 刪除來源時，被清空的應募 `updated_at` 會被 trigger 更新。使用者決定先不改 trigger。
 - 來源選項可以是 0 個（和進捗不同：進捗至少要 1 個）。
 - CSV 匯入：依名稱（trim 後完全相同）比對；找不到就新增，顏色 gray、排在最後；空白是未設定；超過 50 字是該列的錯誤。
 - 畫面文字是日文，放在 `src/messages/ja.ts`。側邊欄的 tab 名稱：`応募経路の選択肢`，路徑 `/workspaces/[workspaceId]/source-options`。
