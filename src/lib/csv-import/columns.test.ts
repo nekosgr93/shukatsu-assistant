@@ -12,6 +12,10 @@ describe('autoMapColumns', () => {
       'company', 'status', 'updatedOn', 'jobUrl', 'skip',
     ]);
   });
+  it('maps 応募経路 and Source to the source target', () => {
+    expect(autoMapColumns(['会社', '応募経路'])).toEqual(['company', 'source']);
+    expect(autoMapColumns(['Company', 'Source'])).toEqual(['company', 'source']);
+  });
   it('gives a target to the first matching column only', () => {
     expect(autoMapColumns(['会社', 'Company'])).toEqual(['company', 'skip']);
   });

@@ -21,6 +21,7 @@ const rowSchema = z.object({
   memo: text('memo'),
   location: text('location'),
   salary: text('salary'),
+  source: z.string().trim().max(50, { error: ja.statusOptions.labelTooLong }),
   updatedOn: date,
   appliedOn: date,
 });

@@ -32,6 +32,7 @@ const row = (over: Partial<ImportRow> = {}): ImportRow => ({
   memo: '',
   location: '',
   salary: '',
+  source: '',
   updatedOn: null,
   appliedOn: null,
   ...over,
@@ -41,7 +42,8 @@ const payload = (over: Partial<ImportPayload> = {}): ImportPayload => ({ newOpti
 const counts = async () => {
   const [a] = await admin`select count(*)::int as n from applications where workspace_id = ${ws.id}`;
   const [o] = await admin`select count(*)::int as n from status_options where workspace_id = ${ws.id}`;
-  return { applications: a.n, options: o.n };
+  const [s] = await admin`select count(*)::int as n from source_options where workspace_id = ${ws.id}`;
+  return { applications: a.n, options: o.n, sources: s.n };
 };
 
 describe('importApplications', () => {
@@ -75,6 +77,36 @@ describe('importApplications', () => {
       { company: 'A社', from_label: null, to_label: '面接不合格' },
       { company: 'B社', from_label: null, to_label: 'テスト不合格' },
     ]);
+  });
+
+  it('matches existing sources by label and creates missing ones once', async () => {
+    const res = await importApplications(
+      ws.id,
+      payload({
+        rows: [
+          row({ company: 'A社', source: '自己応募' }),
+          row({ company: 'B社', source: 'Wantedly' }),
+          row({ company: 'C社', source: 'Wantedly' }),
+          row({ company: 'D社', source: '' }),
+        ],
+      }),
+    );
+    expect(res.ok).toBe(true);
+    const srcs = await admin`select id, label, color, sort_order from source_options where workspace_id = ${ws.id} order by sort_order`;
+    expect(srcs.map((o) => [o.label, o.color, o.sort_order])).toEqual([
+      ['自己応募', 'green', 10],
+      ['LinkedInヘッドハンター', 'blue', 20],
+      ['Wantedly', 'gray', 30],
+    ]);
+    const wantedly = srcs[2].id;
+    const apps = await admin`select company, source_option_id from applications where workspace_id = ${ws.id} order by company`;
+    expect(apps).toEqual([
+      { company: 'A社', source_option_id: ws.sources['自己応募'] },
+      { company: 'B社', source_option_id: wantedly },
+      { company: 'C社', source_option_id: wantedly },
+      { company: 'D社', source_option_id: null },
+    ]);
+    expect(res.rows!.find((r) => r.company === 'B社')!.sourceOptionId).toBe(wantedly);
   });
 
   it('uses row.stage for an inherit option (stage null)', async () => {
@@ -161,7 +193,7 @@ describe('importApplications', () => {
         ws.id,
         payload({
           newOptions: [{ key: 'n1', label: 'ロールバック確認', stage: 1, color: 'gray' }],
-          rows: [row({ company: 'A社', status: { newKey: 'n1' } }), row({ company: '__rollback__' })],
+          rows: [row({ company: 'A社', status: { newKey: 'n1' }, source: 'ロールバック経路' }), row({ company: '__rollback__' })],
         }),
       );
       expect(res).toEqual({ ok: false, error: ja.common.unexpectedError });

@@ -18,6 +18,7 @@ const HEADER_WORDS: Partial<Record<ImportTarget, string[]>> = {
   appliedOn: ['応募日', 'Applied', 'Applied on'],
   location: ['勤務地', 'Location', '地點'],
   salary: ['年収', 'Salary', '薪資'],
+  source: ['応募経路', 'Channel', 'Source', '管道'],
 };
 
 const LOOKUP = new Map<string, ImportTarget>();

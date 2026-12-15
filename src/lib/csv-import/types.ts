@@ -6,7 +6,7 @@ export type CsvTable = { headers: string[]; rows: string[][] };
 
 export type ImportTarget =
   | 'company' | 'job' | 'jobUrl' | 'industry' | 'priority' | 'status' | 'memo'
-  | 'updatedOn' | 'appliedOn' | 'location' | 'salary' | 'appendMemo' | 'skip';
+  | 'updatedOn' | 'appliedOn' | 'location' | 'salary' | 'source' | 'appendMemo' | 'skip';
 
 // index 對應 CSV 的欄號
 export type ColumnMapping = ImportTarget[];
@@ -35,6 +35,8 @@ export type ImportRow = {
   memo: string;
   location: string;
   salary: string;
+  /** 來源的名稱（trim 後）；空字串 = 未設定。依名稱對應到選項，找不到就新增 */
+  source: string;
   updatedOn: string | null;
   appliedOn: string | null;
 };

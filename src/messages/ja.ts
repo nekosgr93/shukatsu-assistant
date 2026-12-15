@@ -234,6 +234,7 @@ export const ja = {
       appliedOn: '応募日',
       location: '勤務地',
       salary: '年収',
+      source: '応募経路',
       appendMemo: 'メモに追加',
       skip: 'インポートしない',
     },

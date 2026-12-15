@@ -9,6 +9,9 @@ import type {
 
 type TextField = keyof typeof TEXT_LIMITS;
 
+/** 來源名稱的上限（和 source_options.label 一致）。 */
+const SOURCE_LABEL_MAX = 50;
+
 class RowError extends Error {}
 
 function normalizeCompany(s: string): string {
@@ -72,6 +75,8 @@ export function buildImport(input: BuildInput) {
       }
     }
     if (text.jobUrl !== '' && !isHttpUrl(text.jobUrl)) throw new RowError(ja.applications.invalidUrl);
+    const source = get('source');
+    if (source.length > SOURCE_LABEL_MAX) throw new RowError(ja.statusOptions.labelTooLong);
     const updatedOn = dateOf(cells, 'updatedOn');
     const appliedOn = dateOf(cells, 'appliedOn');
 
@@ -96,7 +101,7 @@ export function buildImport(input: BuildInput) {
       status = { newKey: d.key };
       stage = d.stage;
     }
-    return { ...text, priority, status, stage, updatedOn, appliedOn };
+    return { ...text, source, priority, status, stage, updatedOn, appliedOn };
   };
 
   table.rows.forEach((cells, index) => {
