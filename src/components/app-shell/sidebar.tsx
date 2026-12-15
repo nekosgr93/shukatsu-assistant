@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { ja } from '@/messages/ja';
 
 /**
- * 左側導覽：workspace 切換＋首頁、應募列表、行事曆、進捗選項、workspace 設定。
+ * 左側導覽：workspace 切換＋首頁、應募列表、行事曆、進捗選項、來源選項、workspace 設定。
  * 電腦版導覽太長時只有連結區捲動；切換選單不放進捲動區，避免下拉面板被裁掉。
  */
 export function Sidebar({ workspaceId, switcher }: { workspaceId: string; switcher: ReactNode }) {
@@ -17,6 +17,7 @@ export function Sidebar({ workspaceId, switcher }: { workspaceId: string; switch
     { href: `${base}/applications`, label: ja.nav.applications },
     { href: `${base}/calendar`, label: ja.nav.calendar },
     { href: `${base}/status-options`, label: ja.nav.statusOptions },
+    { href: `${base}/source-options`, label: ja.nav.sourceOptions },
     { href: `${base}/settings`, label: ja.nav.workspaceSettings },
   ];
 

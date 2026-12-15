@@ -40,7 +40,10 @@ export function isDirty(draft: DraftOption[], original: StatusOption[]): boolean
   return JSON.stringify(toPayload(draft)) !== JSON.stringify(toPayload(toDraft(original)));
 }
 
-export function moveOption(draft: DraftOption[], rowKey: string, dir: 'up' | 'down'): DraftOption[] {
+/** 草稿共用的列：進捗和來源的編輯器都用下面三個函式。 */
+type DraftRow = { rowKey: string; id: string | null; deleted: boolean };
+
+export function moveOption<T extends DraftRow>(draft: T[], rowKey: string, dir: 'up' | 'down'): T[] {
   const i = draft.findIndex((o) => o.rowKey === rowKey);
   const j = dir === 'up' ? i - 1 : i + 1;
   if (i < 0 || j < 0 || j >= draft.length) return draft;
@@ -49,13 +52,13 @@ export function moveOption(draft: DraftOption[], rowKey: string, dir: 'up' | 'do
   return next;
 }
 
-export function removeOption(draft: DraftOption[], rowKey: string): DraftOption[] {
+export function removeOption<T extends DraftRow>(draft: T[], rowKey: string): T[] {
   return draft.flatMap((o) => {
     if (o.rowKey !== rowKey) return [o];
     return o.id ? [{ ...o, deleted: true }] : [];
   });
 }
 
-export function restoreOption(draft: DraftOption[], rowKey: string): DraftOption[] {
+export function restoreOption<T extends DraftRow>(draft: T[], rowKey: string): T[] {
   return draft.map((o) => (o.rowKey === rowKey ? { ...o, deleted: false } : o));
 }

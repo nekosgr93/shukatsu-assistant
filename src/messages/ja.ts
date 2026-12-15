@@ -62,6 +62,7 @@ export const ja = {
     applications: '応募一覧',
     calendar: 'カレンダー',
     statusOptions: '進捗の選択肢',
+    sourceOptions: '応募経路の選択肢',
     workspaceSettings: 'ワークスペース設定',
     profileSettings: '個人設定',
   },
@@ -163,6 +164,13 @@ export const ja = {
       selectRow: (company: string) => `${company}を選択`,
     },
     count: (shown: number, total: number) => (shown === total ? `${total} 件` : `${shown} / ${total} 件`),
+  },
+
+  sourceOptions: {
+    section: '応募経路の選択肢',
+    description: '応募経路として選べる選択肢です。削除すると、その経路の応募は「未設定」になります。',
+    unset: '未設定',
+    deleteUnsetsConfirm: (n: number) => `${n} 件の応募が未設定になります。削除しますか？`,
   },
 
   statusOptions: {
