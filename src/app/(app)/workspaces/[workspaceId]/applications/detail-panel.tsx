@@ -9,7 +9,7 @@ import type { ApplicationDetail, ApplicationRow } from '@/lib/applications/types
 import { ja } from '@/messages/ja';
 import type { TableContext } from './applications-table';
 import { ApplicationEvents } from './application-events';
-import { BadgeSelect, EditableText, isSafeUrl, LinkCell, type BadgeChoice } from './cells';
+import { BadgeSelect, EditableText, isSafeUrl, LinkCell, SourceSelect, type BadgeChoice } from './cells';
 
 const col = ja.applications.columns;
 const t = ja.applications.detail;
@@ -70,7 +70,7 @@ export function DetailPanel({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const text = (id: 'company' | 'jobTitle' | 'industry' | 'location' | 'salary' | 'channel' | 'memo') => (
+  const text = (id: 'company' | 'jobTitle' | 'industry' | 'location' | 'salary' | 'memo') => (
     <EditableText
       label={col[id]}
       value={row[id]}
@@ -157,7 +157,15 @@ export function DetailPanel({
             </Row>
             <Row label={col.location}>{text('location')}</Row>
             <Row label={col.salary}>{text('salary')}</Row>
-            <Row label={col.channel}>{text('channel')}</Row>
+            <Row label={col.source}>
+              <SourceSelect
+                label={col.source}
+                value={row.sourceOptionId}
+                options={ctx.sourceOptions}
+                readOnly={readOnly}
+                onChange={(v) => ctx.onPatch(row.id, { sourceOptionId: v })}
+              />
+            </Row>
             <Row label={col.memo}>{text('memo')}</Row>
             <Row label={col.updatedAt}>
               <span className="text-stone-600">{formatDate(row.updatedAt, timezone)}</span>

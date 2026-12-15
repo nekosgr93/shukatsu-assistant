@@ -38,6 +38,8 @@ function toError(e: unknown): ActionResult {
   const pg = pgErrorOf(e);
   // 操作途中 workspace 被封存：RLS 擋下 insert 時會出現這個訊息。
   if (pg?.message.includes('row-level security')) return { ok: false, error: ja.workspace.archivedReadOnly };
+  // 外鍵違反：指定的來源不存在或屬於別的 workspace（複合外鍵）
+  if (pg?.code === '23503') return { ok: false, error: ja.applications.optionNotFound };
   console.error(e);
   return { ok: false, error: ja.common.unexpectedError };
 }

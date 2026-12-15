@@ -15,7 +15,8 @@ export type ApplicationRow = {
   appliedOn: string | null;
   location: string;
   salary: string;
-  channel: string;
+  /** null：未設定 */
+  sourceOptionId: string | null;
   postingText: string;
   createdAt: string;
   updatedAt: string;
@@ -26,6 +27,14 @@ export type StatusOption = {
   label: string;
   /** null：沿用前一個進捗的階段 */
   stage: number | null;
+  color: string;
+  sortOrder: number;
+};
+
+/** 應募的來源（応募経路）選項。 */
+export type SourceOption = {
+  id: string;
+  label: string;
   color: string;
   sortOrder: number;
 };

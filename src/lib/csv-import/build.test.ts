@@ -33,12 +33,46 @@ function toApplicationRow(r: ImportRow, i: number): ApplicationRow {
   return {
     id: `e${i}`, company: r.company, jobTitle: r.jobTitle, industry: r.industry, priority: r.priority,
     statusOptionId: 'optionId' in r.status ? r.status.optionId : 'x', stage: r.stage, memo: r.memo,
-    jobUrl: r.jobUrl, appliedOn: r.appliedOn, location: r.location, salary: r.salary, channel: r.channel,
+    jobUrl: r.jobUrl, appliedOn: r.appliedOn, location: r.location, salary: r.salary, sourceOptionId: null,
     postingText: '', createdAt: '', updatedAt: '',
   };
 }
 
 const find = (rows: ImportRow[], company: string) => rows.find((x) => x.company === company)!;
+
+describe('buildImport source', () => {
+  const t2: CsvTable = {
+    headers: ['会社', '進捗', '応募経路'],
+    rows: [
+      ['A社', '未応募', ' 自己応募 '],
+      ['B社', '未応募', ''],
+      ['C社', '未応募', 'x'.repeat(51)],
+    ],
+  };
+  const build = () =>
+    buildImport({
+      table: t2,
+      columns: autoMapColumns(t2.headers),
+      statusMap: { 未応募: { kind: 'existing', optionId: id('未応募'), stage: 0 } },
+      priorityMap: {},
+      newOptions: [],
+      options,
+      existing: [],
+      includeDuplicates: false,
+    });
+
+  it('trims the source and keeps blank as unset', () => {
+    const rows = build().payload.rows;
+    expect(find(rows, 'A社').source).toBe('自己応募');
+    expect(find(rows, 'B社').source).toBe('');
+  });
+
+  it('reports a source over 50 characters as a row error', () => {
+    const r = build();
+    expect(r.errors).toEqual([{ line: 4, message: ja.statusOptions.labelTooLong }]);
+    expect(r.payload.rows.map((x) => x.company)).toEqual(['A社', 'B社']);
+  });
+});
 
 describe('buildImport', () => {
   it('builds rows from the fixture', () => {

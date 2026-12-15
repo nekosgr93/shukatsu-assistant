@@ -22,5 +22,9 @@ export const features = tableFeatures({
   sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text, basic: sortFn_basic, datetime: sortFn_datetime },
 });
 
+/** 來源：依選項順序排；未設定（null）轉成 undefined，配合 `sortUndefined: 'last'` 排在最後。 */
+export const sourceRankAccessor = (order: Map<string, number>) => (r: { sourceOptionId: string | null }) =>
+  r.sourceOptionId === null ? undefined : (order.get(r.sourceOptionId) ?? order.size);
+
 /** 応募日：null 轉成 undefined，`sortUndefined: 'last'` 才會把空的排在最後（它只認 undefined）。 */
 export const appliedOnAccessor = (r: { appliedOn: string | null }) => r.appliedOn ?? undefined;

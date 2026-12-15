@@ -81,6 +81,14 @@ export const statusOptions = pgTable('status_options', {
   sortOrder: integer('sort_order').notNull(),
 });
 
+export const sourceOptions = pgTable('source_options', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  workspaceId: uuid('workspace_id').notNull(),
+  label: text('label').notNull(),
+  color: text('color').notNull(),
+  sortOrder: integer('sort_order').notNull(),
+});
+
 export const applications = pgTable('applications', {
   id: uuid('id').primaryKey().defaultRandom(),
   workspaceId: uuid('workspace_id').notNull(),
@@ -95,7 +103,7 @@ export const applications = pgTable('applications', {
   appliedOn: date('applied_on', { mode: 'string' }),
   location: text('location').notNull().default(''),
   salary: text('salary').notNull().default(''),
-  channel: text('channel').notNull().default(''),
+  sourceOptionId: uuid('source_option_id'),
   postingText: text('posting_text').notNull().default(''),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),

@@ -17,7 +17,7 @@ import type { ApplicationPatch, ViewState } from '@/lib/applications/schemas';
 import { computeStats, filterRows, viewKey } from '@/lib/applications/view';
 import { saveView } from '@/lib/applications/view-actions';
 import { safeCall } from '@/lib/safe-call';
-import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
+import type { ApplicationRow, SourceOption, StatusOption } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
 import { ApplicationsTable, type TableContext } from './applications-table';
 import { BatchBar } from './batch-bar';
@@ -36,6 +36,7 @@ export function ApplicationsView({
   workspaceId,
   readOnly,
   options,
+  sourceOptions,
   initialRows,
   initialView,
   timezone,
@@ -43,6 +44,7 @@ export function ApplicationsView({
   workspaceId: string;
   readOnly: boolean;
   options: StatusOption[];
+  sourceOptions: SourceOption[];
   initialRows: ApplicationRow[];
   initialView: ViewState;
   timezone: string;
@@ -231,8 +233,8 @@ export function ApplicationsView({
   };
 
   const ctx = useMemo<TableContext>(
-    () => ({ options, timezone, readOnly, workspaceId, onPatch, onStatus, onOpen: setOpenId }),
-    [options, timezone, readOnly, workspaceId, onPatch, onStatus, setOpenId],
+    () => ({ options, sourceOptions, timezone, readOnly, workspaceId, onPatch, onStatus, onOpen: setOpenId }),
+    [options, sourceOptions, timezone, readOnly, workspaceId, onPatch, onStatus, setOpenId],
   );
 
   return (
@@ -249,6 +251,7 @@ export function ApplicationsView({
         search={search}
         onSearchChange={setSearch}
         options={options}
+        sourceOptions={sourceOptions}
         industries={industries}
         hidden={view.columns.hidden}
         onHiddenChange={(hidden) => setView((v) => ({ ...v, columns: { ...v.columns, hidden } }))}

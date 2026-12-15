@@ -2,15 +2,15 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui';
-import { COLUMN_IDS, PRIORITIES, type ColumnId } from '@/lib/applications/constants';
+import { COLUMN_IDS, NO_SOURCE, PRIORITIES, type ColumnId } from '@/lib/applications/constants';
 import { formatDay } from '@/lib/applications/format';
 import type { ViewFilters } from '@/lib/applications/schemas';
-import type { StatusOption } from '@/lib/applications/types';
+import type { SourceOption, StatusOption } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
 
 const t = ja.applications;
 type Field = keyof typeof t.filterFields;
-const FIELDS: Field[] = ['status', 'priority', 'industry', 'updatedAt'];
+const FIELDS: Field[] = ['status', 'priority', 'industry', 'source', 'updatedAt'];
 
 /** 點外面或按 Esc 會關閉的浮動面板。 */
 function Popover({
@@ -91,12 +91,14 @@ function FieldEditor({
   filters,
   onChange,
   options,
+  sourceOptions,
   industries,
 }: {
   field: Field;
   filters: ViewFilters;
   onChange: (f: ViewFilters) => void;
   options: StatusOption[];
+  sourceOptions: SourceOption[];
   industries: string[];
 }) {
   switch (field) {
@@ -126,6 +128,17 @@ function FieldEditor({
           onToggle={(v) => onChange({ ...filters, industries: toggle(filters.industries, v) })}
         />
       );
+    case 'source':
+      return (
+        <Checks
+          items={[
+            ...sourceOptions.map((o) => ({ value: o.id, label: o.label })),
+            { value: NO_SOURCE, label: ja.sourceOptions.unset },
+          ]}
+          selected={filters.sourceOptionIds}
+          onToggle={(v) => onChange({ ...filters, sourceOptionIds: toggle(filters.sourceOptionIds, v) })}
+        />
+      );
     case 'updatedAt':
       return (
         <div className="space-y-2 p-1">
@@ -153,6 +166,8 @@ function isActive(field: Field, f: ViewFilters): boolean {
       return Boolean(f.priorities?.length);
     case 'industry':
       return Boolean(f.industries?.length);
+    case 'source':
+      return Boolean(f.sourceOptionIds?.length);
     case 'updatedAt':
       return Boolean(f.updatedFrom || f.updatedTo);
   }
@@ -163,6 +178,7 @@ function clearField(field: Field, f: ViewFilters): ViewFilters {
   if (field === 'status') delete next.statusOptionIds;
   if (field === 'priority') delete next.priorities;
   if (field === 'industry') delete next.industries;
+  if (field === 'source') delete next.sourceOptionIds;
   if (field === 'updatedAt') {
     delete next.updatedFrom;
     delete next.updatedTo;
@@ -170,7 +186,7 @@ function clearField(field: Field, f: ViewFilters): ViewFilters {
   return next;
 }
 
-function summary(field: Field, f: ViewFilters, options: StatusOption[]): string {
+function summary(field: Field, f: ViewFilters, options: StatusOption[], sourceOptions: SourceOption[]): string {
   switch (field) {
     case 'status':
       return (f.statusOptionIds ?? []).map((id) => options.find((o) => o.id === id)?.label ?? '?').join(', ');
@@ -178,6 +194,10 @@ function summary(field: Field, f: ViewFilters, options: StatusOption[]): string 
       return (f.priorities ?? []).map((p) => PRIORITIES.find((x) => x.value === p)?.label ?? p).join(', ');
     case 'industry':
       return (f.industries ?? []).join(', ');
+    case 'source':
+      return (f.sourceOptionIds ?? [])
+        .map((id) => (id === NO_SOURCE ? ja.sourceOptions.unset : (sourceOptions.find((o) => o.id === id)?.label ?? '?')))
+        .join(', ');
     case 'updatedAt':
       return `${formatDay(f.updatedFrom ?? null)} 〜 ${formatDay(f.updatedTo ?? null)}`;
   }
@@ -190,6 +210,7 @@ export function Toolbar({
   search,
   onSearchChange,
   options,
+  sourceOptions,
   industries,
   hidden,
   onHiddenChange,
@@ -206,6 +227,7 @@ export function Toolbar({
   search: string;
   onSearchChange: (s: string) => void;
   options: StatusOption[];
+  sourceOptions: SourceOption[];
   industries: string[];
   hidden: ColumnId[];
   onHiddenChange: (h: ColumnId[]) => void;
@@ -247,7 +269,7 @@ export function Toolbar({
         ) : panel ? (
           <div>
             <div className="mb-1 px-2 text-xs font-medium text-stone-500">{t.filterFields[panel]}</div>
-            <FieldEditor field={panel} filters={filters} onChange={onFiltersChange} options={options} industries={industries} />
+            <FieldEditor field={panel} filters={filters} onChange={onFiltersChange} options={options} sourceOptions={sourceOptions} industries={industries} />
           </div>
         ) : null}
       </Popover>
@@ -255,7 +277,7 @@ export function Toolbar({
       {FIELDS.filter((f) => isActive(f, filters)).map((f) => (
         <span key={f} className="inline-flex items-center rounded-full border border-stone-300 bg-stone-50 text-xs">
           <button type="button" className="py-1 pr-1 pl-3 hover:underline" onClick={() => setPanel(f)}>
-            {t.filterFields[f]}: {summary(f, filters, options)}
+            {t.filterFields[f]}: {summary(f, filters, options, sourceOptions)}
           </button>
           <button
             type="button"

@@ -43,12 +43,17 @@ Step 1 只做兩層：使用者管理，以及 workspace 管理。一個 workspa
 | 進捗 | 單選 | 選項見下表，預設「未応募」 |
 | 更新日 | 日期（自動） | 該列任何欄位或連結的行程變更時自動更新，不能手動改 |
 | メモ | 長文字 | 自由輸入 |
+| 応募経路 | 單選 | 選項在「応募経路の選択肢」頁管理；可以不選（未設定） |
 
-下列欄位預設隱藏，可以在欄位設定中打開：求人 URL、応募日（進捗第一次離開「未応募」時自動填入，可改）、勤務地、年収、応募経路。
+下列欄位預設隱藏，可以在欄位設定中打開：求人 URL、応募日（進捗第一次離開「未応募」時自動填入，可改）、勤務地、年収。
 
 ### 進捗選項
 
 每個選項都標一個「到達階段」，表示走到這個進捗時，至少已經到過哪一關。第 4 節的統計只看目前進捗的到達階段。使用者可以在「進捗の選択肢」頁改名、新增、排序、刪除選項，但每個選項都必須選一個到達階段。所有修改先在畫面上編輯，按「保存」才一次寫入。正在使用的選項不能刪除，要先把那些應募改成別的進捗。
+
+### 応募経路選項
+
+應募是從哪裡來的（自己応募、獵頭、平台的 scout 等）。每個 workspace 一組，新的 workspace 預設有「自己応募」（綠）、「LinkedInヘッドハンター」（藍）。在「応募経路の選択肢」頁改名、新增、換顏色、排序、刪除，一樣按「保存」才一次寫入。和進捗不同，選項可以一個都沒有；刪除正在使用的選項時，會先提醒有幾筆應募受影響，確認後那些應募變成「未設定」（應募本身不刪除）。列表可以依応募経路篩選（包含「未設定」）和排序。
 
 | 預設選項 | 到達階段 |
 | --- | --- |
@@ -177,7 +182,7 @@ URL 抓取和步驟 3 的欄位抽取在背景工作中執行（PDF 的文字擷
 1. 從原本的工具匯出 CSV。Notion 在資料庫頁面的「⋯」選單選「匯出」，格式選 Markdown & CSV；Excel 選「另存新檔 → CSV UTF-8」；Google Sheets 選「檔案 → 下載 → CSV」。
 2. 在應募列表工具列選「CSV インポート」，上傳檔案（上限 5 MB、300 列，超過時提示拆成多個檔案）。
 3. **欄位對應**：系統依標題自動對應，例如「会社」「Company」對到会社、「進捗」「Status」對到進捗。使用者可以調整，不需要的欄位選「不匯入」，對不到的欄位也可以選擇併入メモ。
-4. **值的對應**：進捗和順位的每一個不同的值，都要對應到 workspace 現有的選項，例如「To-do」對到「未応募」；或新增為新選項，新增時要選到達階段。CSV 裡的辞退沒有前一個進捗可以沿用，要另外選一個到達階段（預設応募済）。職種欄逐格判斷：http／https 網址存成求人 URL，其他存成職種名稱。
+4. **值的對應**：進捗和順位的每一個不同的值，都要對應到 workspace 現有的選項，例如「To-do」對到「未応募」；或新增為新選項，新增時要選到達階段。CSV 裡的辞退沒有前一個進捗可以沿用，要另外選一個到達階段（預設応募済）。職種欄逐格判斷：http／https 網址存成求人 URL，其他存成職種名稱。応募経路不需要手動對應：依名稱對到現有選項，對不到的自動新增（灰色），空白是未設定。
 5. **預覽**：顯示前 20 列的匯入結果，以及會新增幾筆、可能重複幾筆、哪些列有錯誤（例如会社空白）。
 6. **確認匯入**：一次寫入，完成後顯示結果摘要。
 
@@ -206,6 +211,7 @@ URL 抓取和步驟 3 的欄位抽取在背景工作中執行（PDF 的文字擷
 | 匯入 CSV | 列表上的對話框 | 上傳 CSV → 欄位對應 → 值的對應 → 預覽 → 匯入 |
 | 行事曆 | /workspaces/\[workspaceId\]/calendar | 月／週檢視；在行事曆上新增、編輯、刪除行程 |
 | 進捗選項 | /workspaces/\[workspaceId\]/status-options | 進捗選項的名稱、到達階段、顏色、順序；編輯完按「保存」一次寫入；使用中的選項不能刪除 |
+| 応募経路選項 | /workspaces/\[workspaceId\]/source-options | 応募経路選項的名稱、顏色、順序；編輯完按「保存」一次寫入；刪除使用中的選項時，那些應募變成未設定 |
 | Workspace 設定 | /workspaces/\[workspaceId\]/settings | 名稱、開始日、備註、封存、刪除 |
 | 個人設定 | /settings | 顯示名稱、提醒 Email、時區、彙整信設定、刪除帳號 |
 
@@ -250,7 +256,8 @@ flowchart TB
 | profiles | user\_id、display\_name、notify\_email、timezone、digest\_enabled、digest\_time | 個人設定與彙整信設定 |
 | workspaces | id、owner\_id、name、started\_on、note、archived\_at | archived\_at 有值就是封存 |
 | status\_options | id、workspace\_id、label、stage、color、sort\_order | 進捗選項；stage 為 0（未応募）到 4（内定）的到達階段，或「沿用前一個」 |
-| applications | id、workspace\_id、company、job\_title、industry、priority、status\_option\_id、memo、job\_url、applied\_on、location、salary、channel、stage、posting\_text、updated\_at | 列表的一列；stage 是目前的到達階段，給統計用 |
+| source\_options | id、workspace\_id、label、color、sort\_order | 応募経路選項 |
+| applications | id、workspace\_id、company、job\_title、industry、priority、status\_option\_id、source\_option\_id、memo、job\_url、applied\_on、location、salary、stage、posting\_text、updated\_at | 列表的一列；stage 是目前的到達階段，給統計用；source\_option\_id 為 null 代表未設定，刪除選項時自動清空 |
 | status\_changes | id、application\_id、from\_label、to\_label、changed\_at | 進捗變更紀錄，只在詳細側欄顯示經過。直接存選項名稱，選項之後改名或刪除，已有的紀錄仍顯示當時的名稱。寫入時機見第 4 節 |
 | events | id、workspace\_id、kind、application\_id、counterpart、starts\_at、ends\_at、format、location、note | 行程（面試、エージェント面談）；application\_id 選填，刪除應募時一併刪除 |
 | digest\_logs | id、user\_id、digest\_date、status、processed\_at | 彙整信的處理紀錄。digest\_date 是使用者時區的寄送日；(user\_id, digest\_date) 不可重複，同一位使用者同一天只處理一次。status 為處理中、已寄送、略過（隔天沒有面試）、失敗（下一次掃描重試） |
