@@ -2,7 +2,7 @@
 
 import { and, asc, eq, gt, lt, ne } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
-import { firstIssue, type ActionResult } from '@/lib/action-result';
+import { firstIssue, type ActionResult, unexpected } from '@/lib/action-result';
 import { statusOptionColumns } from '@/lib/applications/queries';
 import { withUser, type DbTx } from '@/lib/db';
 import { pgErrorOf } from '@/lib/db/errors';
@@ -31,8 +31,7 @@ function toError(e: unknown): ActionResult {
   if (pg?.message.includes('row-level security')) return { ok: false, error: ja.workspace.archivedReadOnly };
   // 檢查之後、寫入之前，別的分頁先存了重疊的行程：由 DB 的 exclusion constraint 擋下。
   if (pg?.code === '23P01') return { ok: false, error: t.overlapUnknown };
-  console.error(e);
-  return { ok: false, error: ja.common.unexpectedError };
+  return unexpected('events', e);
 }
 
 type Prepared = { ws: Workspace; timezone: string; values: Omit<typeof events.$inferInsert, 'workspaceId'> };

@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { firstIssue, pickValues, type ActionResult } from '@/lib/action-result';
+import { firstIssue, pickValues, type ActionResult, unexpected } from '@/lib/action-result';
 import { auth } from '@/lib/auth/auth';
 import { requireUser } from '@/lib/auth/require-user';
 import { deleteUser } from '@/lib/auth/users';
@@ -45,7 +45,7 @@ export async function updateProfile(
     if (pg?.constraint === 'profiles_digest_time_check') {
       return { ok: false, error: ja.profile.invalidDigestTime, values };
     }
-    return { ok: false, error: ja.common.unexpectedError, values };
+    return unexpected('updateProfile', e, values);
   }
   revalidatePath('/', 'layout');
   return { ok: true, message: ja.common.saved };
@@ -64,8 +64,8 @@ export async function deleteAccount(
 
   try {
     await deleteUser(user.id);
-  } catch {
-    return { ok: false, error: ja.common.unexpectedError };
+  } catch (e) {
+    return unexpected('deleteAccount', e);
   }
 
   // 帳號和 session 已不存在，登出只是為了清掉這個瀏覽器的 cookie，失敗也沒關係。

@@ -2,7 +2,7 @@
 
 import { asc, eq, max, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
-import { firstIssue, type ActionResult } from '@/lib/action-result';
+import { firstIssue, type ActionResult, unexpected } from '@/lib/action-result';
 import { applicationRowColumns, sourceOptionColumns, statusOptionColumns } from '@/lib/applications/queries';
 import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
 import { withUser } from '@/lib/db';
@@ -25,8 +25,7 @@ function toError(e: unknown): ActionResult {
   if (pg?.constraint === 'status_options_workspace_id_label_key') return { ok: false, error: ja.statusOptions.duplicateLabel };
   // 操作途中 workspace 被封存：RLS 擋下 insert 時會出現這個訊息。
   if (pg?.message.includes('row-level security')) return { ok: false, error: ja.workspace.archivedReadOnly };
-  console.error(e);
-  return { ok: false, error: ja.common.unexpectedError };
+  return unexpected('importApplications', e);
 }
 
 /** 一次寫入整批應募與新的進捗、來源選項；全部在同一筆交易，任何一步失敗就整批不寫。 */
