@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
+import { TimeSelect } from '@/components/time-select';
 import { Button, Field, Input, Notice, Select } from '@/components/ui';
 import { submittedValues } from '@/lib/action-result';
 import { updateProfile } from '@/lib/profile/actions';
@@ -21,6 +22,8 @@ export function ProfileForm({
 }) {
   const [state, formAction, pending] = useActionState(updateProfile, null);
   const [digestEnabled, setDigestEnabled] = useState(profile.digestEnabled);
+  // 下拉是受控的，送出後不會被 React 重設，失敗時也保留剛才選的時間。
+  const [digestTime, setDigestTime] = useState(profile.digestTime.slice(0, 5));
   // 失敗時顯示剛才送出的值；成功時顯示伺服器重新讀取的儲存值。
   const values = submittedValues(state);
 
@@ -59,16 +62,10 @@ export function ProfileForm({
           />
           {ja.profile.digestEnabled}
         </label>
-        <Field label={ja.profile.digestTime}>
-          <Input
-            name="digestTime"
-            type="time"
-            step={300}
-            defaultValue={values?.digestTime ?? profile.digestTime.slice(0, 5)}
-            className="w-32"
-            required
-          />
-        </Field>
+        <div role="group" aria-label={ja.profile.digestTime} className="space-y-1">
+          <span className="block text-sm font-medium text-stone-700">{ja.profile.digestTime}</span>
+          <TimeSelect name="digestTime" value={digestTime} onChange={setDigestTime} />
+        </div>
       </fieldset>
 
       {state && <Notice tone={state.ok ? 'success' : 'error'}>{state.ok ? state.message : state.error}</Notice>}
