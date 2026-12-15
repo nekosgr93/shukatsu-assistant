@@ -75,6 +75,31 @@ describe('updateApplication', () => {
   });
 });
 
+describe('updateApplication source', () => {
+  it('sets and clears the source', async () => {
+    const row = await create();
+    await expect(updateApplication(ws.id, row.id, { sourceOptionId: ws.sources['自己応募'] })).resolves.toMatchObject({
+      ok: true,
+      row: { sourceOptionId: ws.sources['自己応募'] },
+    });
+    await expect(updateApplication(ws.id, row.id, { sourceOptionId: null })).resolves.toMatchObject({
+      ok: true,
+      row: { sourceOptionId: null },
+    });
+  });
+
+  it('rejects a source of another workspace and a non-uuid', async () => {
+    const row = await create();
+    const other = await makeWorkspace(U, '別');
+    await expect(updateApplication(ws.id, row.id, { sourceOptionId: other.sources['自己応募'] })).resolves.toEqual({
+      ok: false,
+      error: t.optionNotFound,
+    });
+    await expect(updateApplication(ws.id, row.id, { sourceOptionId: 'nope' })).resolves.toMatchObject({ ok: false });
+    expect(await admin`select source_option_id from applications where id = ${row.id}`).toEqual([{ source_option_id: null }]);
+  });
+});
+
 describe('changeStatus', () => {
   it('sets stage, fills 応募日 once, and records each change', async () => {
     const row = await create();

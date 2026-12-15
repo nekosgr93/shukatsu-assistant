@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_SOURCE } from './constants';
 import { DEFAULT_VIEW, type ViewState } from './schemas';
 import type { ApplicationRow } from './types';
 import { computeStats, filterRows, viewKey } from './view';
@@ -49,6 +50,19 @@ describe('filterRows', () => {
     expect(names({ statusOptionIds: ['a', 'b'] })).toEqual(['Acme', 'Beta', 'Gamma']);
     expect(names({ statusOptionIds: ['b'], priorities: ['high'] })).toEqual(['Gamma']);
     expect(names({ industries: ['IT'], priorities: ['high', 'low'] })).toEqual(['Acme', 'Beta']);
+  });
+
+  it('filters by source, including unset (未設定)', () => {
+    const src = [
+      row({ company: 'S1', sourceOptionId: 's1', priority: 'high' }),
+      row({ company: 'S2', sourceOptionId: 's2', priority: 'high' }),
+      row({ company: 'None', sourceOptionId: null, priority: 'low' }),
+    ];
+    const pick = (f: Parameters<typeof filterRows>[1]) => filterRows(src, f, '', 'Asia/Tokyo').map((r) => r.company);
+    expect(pick({ sourceOptionIds: ['s1'] })).toEqual(['S1']);
+    expect(pick({ sourceOptionIds: [NO_SOURCE] })).toEqual(['None']);
+    expect(pick({ sourceOptionIds: ['s1', NO_SOURCE] })).toEqual(['S1', 'None']);
+    expect(pick({ sourceOptionIds: ['s1', NO_SOURCE], priorities: ['low'] })).toEqual(['None']);
   });
 
   it('filters by minimum stage', () => {

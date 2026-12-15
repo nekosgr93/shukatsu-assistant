@@ -5,7 +5,7 @@ import { applications, events, savedViews, sourceOptions, statusChanges, statusO
 import { eventColumns, toCalendarEvent } from '@/lib/events/queries';
 import { getOwnedWorkspace, getProfile, type Workspace } from '@/lib/workspaces/queries';
 import { parseViewState, type ViewState } from './schemas';
-import type { ApplicationDetail, ApplicationRow, StatusOption } from './types';
+import type { ApplicationDetail, ApplicationRow, SourceOption, StatusOption } from './types';
 
 /** 列表一列需要的欄位（select 用）。 */
 export const applicationRowColumns = {
@@ -47,12 +47,13 @@ export async function loadApplicationsPage(workspaceId: string): Promise<{
   workspace: Workspace;
   applications: ApplicationRow[];
   options: StatusOption[];
+  sourceOptions: SourceOption[];
   view: ViewState;
   timezone: string;
 }> {
   const [workspace, profile] = await Promise.all([getOwnedWorkspace(workspaceId), getProfile()]);
 
-  const { rows, options, saved } = await withUser(async (tx) => {
+  const { rows, options, sources, saved } = await withUser(async (tx) => {
     const rows = await tx
       .select(applicationRowColumns)
       .from(applications)
@@ -63,18 +64,24 @@ export async function loadApplicationsPage(workspaceId: string): Promise<{
       .from(statusOptions)
       .where(eq(statusOptions.workspaceId, workspace.id))
       .orderBy(asc(statusOptions.sortOrder));
+    const sources = await tx
+      .select(sourceOptionColumns)
+      .from(sourceOptions)
+      .where(eq(sourceOptions.workspaceId, workspace.id))
+      .orderBy(asc(sourceOptions.sortOrder));
     const [saved] = await tx
       .select({ filters: savedViews.filters, sort: savedViews.sort, columns: savedViews.columns })
       .from(savedViews)
       .where(eq(savedViews.workspaceId, workspace.id));
-    return { rows, options, saved };
+    return { rows, options, sources, saved };
   });
 
   return {
     workspace,
     applications: rows,
     options,
-    view: parseViewState(saved ?? null, options.map((o) => o.id)),
+    sourceOptions: sources,
+    view: parseViewState(saved ?? null, options.map((o) => o.id), sources.map((o) => o.id)),
     timezone: profile.timezone,
   };
 }

@@ -47,5 +47,8 @@ export const TEXT_LIMITS = {
   memo: 5000,
 } as const;
 
+/** 篩選和選單裡代表「來源未設定」的值（不會和 uuid 撞到）。 */
+export const NO_SOURCE = 'none';
+
 /** 批次操作一次最多處理的筆數。 */
 export const MAX_BATCH = 500;

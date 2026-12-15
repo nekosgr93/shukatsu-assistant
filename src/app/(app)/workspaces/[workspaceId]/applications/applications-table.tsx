@@ -11,10 +11,10 @@ import { useMemo, type ReactNode } from 'react';
 import { COLUMN_IDS, PRIORITIES, TEXT_LIMITS, type ColumnId } from '@/lib/applications/constants';
 import { formatDate, formatDay } from '@/lib/applications/format';
 import type { ApplicationPatch } from '@/lib/applications/schemas';
-import { appliedOnAccessor, features } from '@/lib/applications/table-features';
-import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
+import { appliedOnAccessor, features, sourceRankAccessor } from '@/lib/applications/table-features';
+import type { ApplicationRow, SourceOption, StatusOption } from '@/lib/applications/types';
 import { ja } from '@/messages/ja';
-import { BadgeSelect, EditableText, isSafeUrl, LinkCell, type BadgeChoice } from './cells';
+import { BadgeSelect, EditableText, isSafeUrl, LinkCell, SourceSelect, type BadgeChoice } from './cells';
 
 const col = ja.applications.columns;
 
@@ -41,6 +41,7 @@ const PRIORITY_CHOICES: BadgeChoice[] = PRIORITIES.map((p) => ({ value: p.value,
 
 export type TableContext = {
   options: StatusOption[];
+  sourceOptions: SourceOption[];
   timezone: string;
   readOnly: boolean;
   workspaceId: string;
@@ -69,6 +70,7 @@ function textColumn(id: 'jobTitle' | 'industry' | 'location' | 'salary' | 'memo'
 
 function buildColumns(ctx: TableContext) {
   const optionOrder = new Map(ctx.options.map((o, i) => [o.id, i]));
+  const sourceOrder = new Map(ctx.sourceOptions.map((o, i) => [o.id, i]));
   const statusChoices: BadgeChoice[] = ctx.options.map((o) => ({ value: o.id, label: o.label, color: o.color }));
 
   return helper.columns([
@@ -205,6 +207,21 @@ function buildColumns(ctx: TableContext) {
     }),
     textColumn('location', ctx),
     textColumn('salary', ctx),
+    helper.accessor(sourceRankAccessor(sourceOrder), {
+      id: 'source',
+      header: col.source,
+      size: DEFAULT_WIDTHS.source,
+      sortUndefined: 'last',
+      cell: (info) => (
+        <SourceSelect
+          label={col.source}
+          value={info.row.original.sourceOptionId}
+          options={ctx.sourceOptions}
+          readOnly={ctx.readOnly}
+          onChange={(v) => ctx.onPatch(info.row.original.id, { sourceOptionId: v })}
+        />
+      ),
+    }),
   ]);
 }
 

@@ -124,7 +124,7 @@ export const ja = {
     minStageLabels: { 1: '応募済以上', 2: '面接以上', 3: '最終面接以上', 4: '内定' },
     minStageChip: '段階',
     addFilter: '＋ Filter',
-    filterFields: { status: '進捗', priority: '順位', industry: '業界', updatedAt: '更新日' },
+    filterFields: { status: '進捗', priority: '順位', industry: '業界', source: '応募経路', updatedAt: '更新日' },
     removeFilter: (label: string) => `${label}の条件を外す`,
     noIndustries: '業界が入力された応募がありません。',
     from: '開始',

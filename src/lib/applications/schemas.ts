@@ -4,6 +4,7 @@ import {
   COLUMN_IDS,
   DEFAULT_HIDDEN_COLUMNS,
   MAX_BATCH,
+  NO_SOURCE,
   PRIORITY_VALUES,
   TEXT_LIMITS,
   type ColumnId,
@@ -46,6 +47,7 @@ export const applicationPatchSchema = z
     appliedOn: z.iso.date({ error: ja.applications.invalidDate }).nullable(),
     location: text('location'),
     salary: text('salary'),
+    sourceOptionId: z.uuid().nullable(),
   })
   .partial()
   .strict();
@@ -70,6 +72,8 @@ export const viewFiltersSchema = z.object({
   statusOptionIds: z.array(z.string()).optional(),
   priorities: z.array(z.enum(PRIORITY_VALUES)).optional(),
   industries: z.array(z.string()).optional(),
+  /** 來源 id；NO_SOURCE 代表未設定 */
+  sourceOptionIds: z.array(z.string()).optional(),
   updatedFrom: dateSchema.optional(),
   updatedTo: dateSchema.optional(),
   minStage: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
@@ -103,11 +107,12 @@ export const DEFAULT_VIEW: ViewState = {
 
 /**
  * 讀出儲存的檢視。三個部分各自驗證，壞掉的部分用預設值；
- * 已刪除的進捗選項 id 會被移除（不讓舊的檢視把頁面弄壞）。
+ * 已刪除的進捗、來源選項 id 會被移除（不讓舊的檢視把頁面弄壞）；來源的「未設定」（NO_SOURCE）保留。
  */
 export function parseViewState(
   raw: { filters: unknown; sort: unknown; columns: unknown } | null,
   optionIds: readonly string[],
+  sourceOptionIds: readonly string[],
 ): ViewState {
   if (!raw) return DEFAULT_VIEW;
   const filters = viewFiltersSchema.safeParse(raw.filters);
@@ -119,6 +124,11 @@ export function parseViewState(
     const known = new Set(optionIds);
     f.statusOptionIds = f.statusOptionIds.filter((id) => known.has(id));
     if (f.statusOptionIds.length === 0) delete f.statusOptionIds;
+  }
+  if (f.sourceOptionIds) {
+    const known = new Set([...sourceOptionIds, NO_SOURCE]);
+    f.sourceOptionIds = f.sourceOptionIds.filter((id) => known.has(id));
+    if (f.sourceOptionIds.length === 0) delete f.sourceOptionIds;
   }
 
   return {

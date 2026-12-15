@@ -58,6 +58,6 @@ describe('loading a broken saved view', () => {
     await admin`insert into saved_views (workspace_id, filters, sort, columns)
       values (${ws.id}, ${admin.json(raw.filters)}, ${admin.json(raw.sort)}, ${admin.json(raw.columns)})`;
     const page = await loadApplicationsPage(ws.id);
-    expect(page.view).toEqual(parseViewState(raw, Object.values(ws.options)));
+    expect(page.view).toEqual(parseViewState(raw, Object.values(ws.options), Object.values(ws.sources)));
   });
 });
