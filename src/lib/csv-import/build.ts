@@ -55,7 +55,6 @@ export function buildImport(input: BuildInput) {
       industry: get('industry'),
       location: get('location'),
       salary: get('salary'),
-      channel: get('channel'),
       memo: get('memo'),
     };
     columns.forEach((t, i) => {

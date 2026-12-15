@@ -46,7 +46,6 @@ export const applicationPatchSchema = z
     appliedOn: z.iso.date({ error: ja.applications.invalidDate }).nullable(),
     location: text('location'),
     salary: text('salary'),
-    channel: text('channel'),
   })
   .partial()
   .strict();

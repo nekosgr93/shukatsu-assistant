@@ -90,7 +90,6 @@ export async function importApplications(workspaceId: string, payload: ImportPay
             memo: r.memo,
             location: r.location,
             salary: r.salary,
-            channel: r.channel,
             appliedOn: r.appliedOn,
             statusOptionId: targets[i].id,
             stage: targets[i].stage,

@@ -32,7 +32,6 @@ const row = (over: Partial<ImportRow> = {}): ImportRow => ({
   memo: '',
   location: '',
   salary: '',
-  channel: '',
   updatedOn: null,
   appliedOn: null,
   ...over,

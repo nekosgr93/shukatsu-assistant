@@ -70,7 +70,7 @@ export function DetailPanel({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  const text = (id: 'company' | 'jobTitle' | 'industry' | 'location' | 'salary' | 'channel' | 'memo') => (
+  const text = (id: 'company' | 'jobTitle' | 'industry' | 'location' | 'salary' | 'memo') => (
     <EditableText
       label={col[id]}
       value={row[id]}
@@ -157,7 +157,6 @@ export function DetailPanel({
             </Row>
             <Row label={col.location}>{text('location')}</Row>
             <Row label={col.salary}>{text('salary')}</Row>
-            <Row label={col.channel}>{text('channel')}</Row>
             <Row label={col.memo}>{text('memo')}</Row>
             <Row label={col.updatedAt}>
               <span className="text-stone-600">{formatDate(row.updatedAt, timezone)}</span>

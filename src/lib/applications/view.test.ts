@@ -17,7 +17,7 @@ function row(over: Partial<ApplicationRow>): ApplicationRow {
     appliedOn: null,
     location: '',
     salary: '',
-    channel: '',
+    sourceOptionId: null,
     postingText: '',
     createdAt: '2026-12-01 00:00:00+00',
     updatedAt: '2026-12-01 00:00:00+00',

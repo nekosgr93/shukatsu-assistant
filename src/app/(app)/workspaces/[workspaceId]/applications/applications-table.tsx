@@ -33,7 +33,7 @@ const DEFAULT_WIDTHS: Record<ColumnId, number> = {
   appliedOn: 130,
   location: 140,
   salary: 120,
-  channel: 140,
+  source: 140,
 };
 
 const PRIORITY_RANK: Record<string, number> = { high: 0, normal: 1, low: 2 };
@@ -49,7 +49,7 @@ export type TableContext = {
   onOpen: (id: string) => void;
 };
 
-function textColumn(id: 'jobTitle' | 'industry' | 'location' | 'salary' | 'channel' | 'memo', ctx: TableContext) {
+function textColumn(id: 'jobTitle' | 'industry' | 'location' | 'salary' | 'memo', ctx: TableContext) {
   return helper.accessor(id, {
     id,
     header: col[id],
@@ -205,7 +205,6 @@ function buildColumns(ctx: TableContext) {
     }),
     textColumn('location', ctx),
     textColumn('salary', ctx),
-    textColumn('channel', ctx),
   ]);
 }
 

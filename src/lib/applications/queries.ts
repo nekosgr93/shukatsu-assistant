@@ -1,7 +1,7 @@
 import 'server-only';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { withUser } from '@/lib/db';
-import { applications, events, savedViews, statusChanges, statusOptions } from '@/lib/db/schema';
+import { applications, events, savedViews, sourceOptions, statusChanges, statusOptions } from '@/lib/db/schema';
 import { eventColumns, toCalendarEvent } from '@/lib/events/queries';
 import { getOwnedWorkspace, getProfile, type Workspace } from '@/lib/workspaces/queries';
 import { parseViewState, type ViewState } from './schemas';
@@ -21,7 +21,7 @@ export const applicationRowColumns = {
   appliedOn: applications.appliedOn,
   location: applications.location,
   salary: applications.salary,
-  channel: applications.channel,
+  sourceOptionId: applications.sourceOptionId,
   postingText: applications.postingText,
   createdAt: applications.createdAt,
   updatedAt: applications.updatedAt,
@@ -33,6 +33,13 @@ export const statusOptionColumns = {
   stage: statusOptions.stage,
   color: statusOptions.color,
   sortOrder: statusOptions.sortOrder,
+};
+
+export const sourceOptionColumns = {
+  id: sourceOptions.id,
+  label: sourceOptions.label,
+  color: sourceOptions.color,
+  sortOrder: sourceOptions.sortOrder,
 };
 
 /** 應募一覽頁需要的全部資料（一個 workspace 數百筆以內，一次全部載入）。 */

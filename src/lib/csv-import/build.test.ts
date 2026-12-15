@@ -33,7 +33,7 @@ function toApplicationRow(r: ImportRow, i: number): ApplicationRow {
   return {
     id: `e${i}`, company: r.company, jobTitle: r.jobTitle, industry: r.industry, priority: r.priority,
     statusOptionId: 'optionId' in r.status ? r.status.optionId : 'x', stage: r.stage, memo: r.memo,
-    jobUrl: r.jobUrl, appliedOn: r.appliedOn, location: r.location, salary: r.salary, channel: r.channel,
+    jobUrl: r.jobUrl, appliedOn: r.appliedOn, location: r.location, salary: r.salary, sourceOptionId: null,
     postingText: '', createdAt: '', updatedAt: '',
   };
 }

@@ -21,7 +21,6 @@ const rowSchema = z.object({
   memo: text('memo'),
   location: text('location'),
   salary: text('salary'),
-  channel: text('channel'),
   updatedOn: date,
   appliedOn: date,
 });
