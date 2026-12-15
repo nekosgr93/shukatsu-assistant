@@ -7,7 +7,7 @@ const options: StatusOption[] = DEFAULT_STATUS_OPTIONS.map((o) => ({ ...o, id: o
 
 describe('suggestStatus', () => {
   it('suggests the option named after the kind when it comes later', () => {
-    expect(suggestStatus('first', '書類審査中', options)?.label).toBe('一次面接');
+    expect(suggestStatus('first', '応募完了', options)?.label).toBe('一次面接');
     expect(suggestStatus('second', '一次面接', options)?.label).toBe('二次面接');
     expect(suggestStatus('final', '二次面接', options)?.label).toBe('最終面接');
   });
@@ -26,11 +26,11 @@ describe('suggestStatus', () => {
 
   it('falls back to the first option of the same stage', () => {
     const renamed = options.map((o) => (o.label === '一次面接' ? { ...o, label: '1次' } : o));
-    expect(suggestStatus('first', '書類審査中', renamed)?.label).toBe('1次');
+    expect(suggestStatus('first', '応募完了', renamed)?.label).toBe('1次');
   });
 
   it('returns null when no option matches', () => {
     const none = options.filter((o) => o.stage !== 3);
-    expect(suggestStatus('final', '書類審査中', none)).toBeNull();
+    expect(suggestStatus('final', '応募完了', none)).toBeNull();
   });
 });

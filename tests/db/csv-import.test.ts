@@ -67,7 +67,7 @@ describe('importApplications', () => {
     const [{ top }] = await admin`select max(sort_order) as top from status_options where workspace_id = ${ws.id} and label <> 'テスト不合格'`;
     expect(opt.sort_order).toBe(top + 10);
     expect(res.options!.at(-1)).toMatchObject({ label: 'テスト不合格', stage: 1, sortOrder: top + 10 });
-    expect(res.options).toHaveLength(13);
+    expect(res.options).toHaveLength(14);
     const h = await admin`
       select a.company, sc.from_label, sc.to_label from status_changes sc
       join applications a on a.id = sc.application_id
@@ -129,7 +129,7 @@ describe('importApplications', () => {
     );
     expect(res).toEqual({ ok: false, error: ja.statusOptions.duplicateLabel });
     expect((await counts()).applications).toBe(0);
-    expect((await counts()).options).toBe(12);
+    expect((await counts()).options).toBe(13);
   });
 
   it('rejects 301 rows and bad values', async () => {

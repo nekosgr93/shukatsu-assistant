@@ -25,7 +25,7 @@ afterAll(async () => {
   await closeAdmin();
 });
 
-const addApp = async (company: string, label = '書類審査中', wsId = ws.id, options = ws.options) =>
+const addApp = async (company: string, label = '応募完了', wsId = ws.id, options = ws.options) =>
   (await admin`insert into applications (workspace_id, company, status_option_id, stage)
     values (${wsId}, ${company}, ${options[label]}, 1) returning id`)[0].id as string;
 
@@ -76,12 +76,12 @@ describe('createEvent', () => {
       option: expect.objectContaining({ id: ws.options['一次面接'], label: '一次面接' }),
     });
     const [a] = await admin`select status_option_id from applications where id = ${app}`;
-    expect(a.status_option_id).toBe(ws.options['書類審査中']);
+    expect(a.status_option_id).toBe(ws.options['応募完了']);
   });
 
   it('rejects invalid input, writing nothing', async () => {
     const other = await makeWorkspace(U, '別');
-    const foreign = await addApp('よそ', '書類審査中', other.id, other.options);
+    const foreign = await addApp('よそ', '応募完了', other.id, other.options);
     await expectRejected(createEvent(ws.id, input({ end: '2026-12-09T10:00' })), t.endBeforeStart);
     await expectRejected(createEvent(ws.id, input({ start: '2026-12-09 10:00' })), t.invalidTime);
     await expectRejected(createEvent(ws.id, input({ start: '2026-02-30T10:00', end: '2026-03-05T10:00' })), t.invalidTime);
