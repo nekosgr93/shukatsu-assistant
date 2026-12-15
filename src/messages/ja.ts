@@ -8,6 +8,9 @@ export const ja = {
     cancel: 'キャンセル',
     delete: '削除',
     back: '戻る',
+    date: '日付',
+    hour: '時',
+    minute: '分',
     unexpectedError: 'エラーが発生しました。時間をおいて再度お試しください。',
   },
 
