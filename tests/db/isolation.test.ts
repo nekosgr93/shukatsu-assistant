@@ -61,8 +61,8 @@ describe('two users cannot see each other', () => {
     [{ id: appA }] = await admin`insert into applications (workspace_id, company, status_option_id, stage)
       values (${wsA.id}, 'A社', ${wsA.options['未応募']}, 0) returning id`;
     [{ id: appB }] = await admin`insert into applications (workspace_id, company, status_option_id, stage)
-      values (${wsB.id}, 'B社', ${wsB.options['書類審査中']}, 1) returning id`;
-    await admin`insert into status_changes (application_id, from_label, to_label) values (${appB}, '未応募', '書類審査中')`;
+      values (${wsB.id}, 'B社', ${wsB.options['応募完了']}, 1) returning id`;
+    await admin`insert into status_changes (application_id, from_label, to_label) values (${appB}, '未応募', '応募完了')`;
     await admin`insert into saved_views (workspace_id) values (${wsB.id})`;
   });
 

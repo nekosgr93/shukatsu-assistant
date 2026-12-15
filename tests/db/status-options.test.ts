@@ -46,7 +46,7 @@ describe('saveStatusOptions', () => {
   it('saves additions, edits, reorder and deletions in one call', async () => {
     const p = await base();
     const opts = without(p, '内定辞退').map((o) =>
-      o.label === '書類審査中' ? { ...o, label: '書類選考', stage: 2, color: 'pink' } : o,
+      o.label === '応募完了' ? { ...o, label: '書類選考', stage: 2, color: 'pink' } : o,
     );
     const input = {
       options: [{ label: ' カジュアル面談 ', stage: 1, color: 'yellow' }, ...opts],
@@ -59,7 +59,7 @@ describe('saveStatusOptions', () => {
     expect(rows.map((o) => o.label)).toEqual(['カジュアル面談', ...opts.map((o) => o.label)]);
     expect(rows.map((o) => o.sort_order)).toEqual(rows.map((_, i) => (i + 1) * 10));
     expect(rows[0]).toMatchObject({ label: 'カジュアル面談', stage: 1, color: 'yellow' });
-    expect(rows.find((o) => o.id === ws.options['書類審査中'])).toMatchObject({ label: '書類選考', stage: 2, color: 'pink' });
+    expect(rows.find((o) => o.id === ws.options['応募完了'])).toMatchObject({ label: '書類選考', stage: 2, color: 'pink' });
     expect(rows.some((o) => o.label === '内定辞退')).toBe(false);
     expect(res.options!.map((o) => [o.id, o.label, o.stage, o.color, o.sortOrder])).toEqual(
       rows.map((o) => [o.id, o.label, o.stage, o.color, o.sort_order]),
@@ -67,9 +67,9 @@ describe('saveStatusOptions', () => {
   });
 
   it('does not recalculate applications when a stage changes', async () => {
-    const app = await addApp('書類審査中', 1);
+    const app = await addApp('応募完了', 1);
     const p = await base();
-    p.options = p.options.map((o) => (o.label === '書類審査中' ? { ...o, stage: 2 } : o));
+    p.options = p.options.map((o) => (o.label === '応募完了' ? { ...o, stage: 2 } : o));
     await expect(saveStatusOptions(ws.id, p)).resolves.toMatchObject({ ok: true });
     expect((await admin`select stage from applications where id = ${app}`)[0].stage).toBe(1);
   });
@@ -91,14 +91,14 @@ describe('saveStatusOptions', () => {
   });
 
   it('rejects deleting an option in use, writing nothing else either', async () => {
-    await addApp('書類審査中', 1);
+    await addApp('応募完了', 1);
     const p = await base();
     await expectRejected(
       {
-        options: [...without(p, '書類審査中'), { label: '新しい進捗', stage: 1, color: 'gray' }],
-        deleteIds: [ws.options['書類審査中']],
+        options: [...without(p, '応募完了'), { label: '新しい進捗', stage: 1, color: 'gray' }],
+        deleteIds: [ws.options['応募完了']],
       },
-      t.inUseCannotDelete('書類審査中'),
+      t.inUseCannotDelete('応募完了'),
     );
   });
 

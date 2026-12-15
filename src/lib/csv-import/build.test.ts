@@ -15,15 +15,15 @@ const id = (label: string) => options.find((o) => o.label === label)!.id;
 const read = readCsv(decodeCsv(new Uint8Array(readFileSync(new URL('./__fixtures__/sample.csv', import.meta.url)))));
 if (!read.ok) throw new Error(read.error);
 const table = read.table;
-const draft: NewOptionDraft = { key: 'n1', label: 'コーディングテスト不合格', stage: 1, color: 'gray' };
+const draft: NewOptionDraft = { key: 'n1', label: 'テスト不合格', stage: 1, color: 'gray' };
 
 function input(): BuildInput {
   const columns = autoMapColumns(table.headers);
   const statusMap = autoMapStatus(distinctValues(table, columns.indexOf('status')), options);
-  statusMap['応募完了'] = { kind: 'existing', optionId: id('書類審査中'), stage: 1 };
+  statusMap['応募完了'] = { kind: 'existing', optionId: id('応募完了'), stage: 1 };
   statusMap['一次面落ち'] = { kind: 'existing', optionId: id('面接不合格'), stage: 2 };
   statusMap['まだ'] = { kind: 'existing', optionId: id('選考辞退'), stage: 1 };
-  statusMap['書類審査OK'] = { kind: 'existing', optionId: id('書類審査中'), stage: 1 };
+  statusMap['書類審査OK'] = { kind: 'existing', optionId: id('応募完了'), stage: 1 };
   statusMap['コーディングテスト不合格'] = { kind: 'new', key: 'n1' };
   const priorityMap = autoMapPriority(distinctValues(table, columns.indexOf('priority')));
   return { table, columns, statusMap, priorityMap, newOptions: [draft], options, existing: [], includeDuplicates: false };

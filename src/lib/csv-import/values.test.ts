@@ -12,10 +12,13 @@ describe('csv values', () => {
       .toEqual([{ value: 'まだ', count: 2 }, { value: '', count: 1 }]);
   });
   it('auto-maps status by exact label and blank to the first option', () => {
-    const m = autoMapStatus([{ value: '書類審査不合格', count: 1 }, { value: '', count: 1 }, { value: '応募完了', count: 1 }], options);
+    const values = ['書類審査不合格', '', '応募完了', 'コーディングテスト不合格', '書類審査OK'];
+    const m = autoMapStatus(values.map((value) => ({ value, count: 1 })), options);
     expect(m['書類審査不合格']).toEqual({ kind: 'existing', optionId: id('書類審査不合格'), stage: 1 });
     expect(m['']).toMatchObject({ kind: 'existing', optionId: id('未応募') });
-    expect(m['応募完了']).toBeNull();
+    expect(m['応募完了']).toEqual({ kind: 'existing', optionId: id('応募完了'), stage: 1 });
+    expect(m['コーディングテスト不合格']).toEqual({ kind: 'existing', optionId: id('コーディングテスト不合格'), stage: 1 });
+    expect(m['書類審査OK']).toBeNull();
   });
   it('auto-maps priority words and blank', () => {
     expect(autoMapPriority(['High', '普通', '', 'そこそこ'].map((value) => ({ value, count: 1 }))))

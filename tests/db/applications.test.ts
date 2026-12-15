@@ -103,15 +103,15 @@ describe('updateApplication source', () => {
 describe('changeStatus', () => {
   it('sets stage, fills 応募日 once, and records each change', async () => {
     const row = await create();
-    await changeStatus(ws.id, [row.id], ws.options['書類審査中']);
+    await changeStatus(ws.id, [row.id], ws.options['応募完了']);
     expect(await stored(row.id)).toMatchObject({ stage: 1, applied_on: today });
 
     await changeStatus(ws.id, [row.id], ws.options['二次面接']);
     await changeStatus(ws.id, [row.id], ws.options['選考辞退']); // 沿用前一個階段
     expect(await stored(row.id)).toMatchObject({ stage: 2, status_option_id: ws.options['選考辞退'] });
     expect(await history(row.id)).toEqual([
-      { from_label: '未応募', to_label: '書類審査中' },
-      { from_label: '書類審査中', to_label: '二次面接' },
+      { from_label: '未応募', to_label: '応募完了' },
+      { from_label: '応募完了', to_label: '二次面接' },
       { from_label: '二次面接', to_label: '選考辞退' },
     ]);
   });
@@ -119,8 +119,8 @@ describe('changeStatus', () => {
   it('does not overwrite an existing 応募日 and does nothing when the option is unchanged', async () => {
     const row = await create();
     await updateApplication(ws.id, row.id, { appliedOn: '2026-01-02' });
-    await changeStatus(ws.id, [row.id], ws.options['書類審査中']);
-    await changeStatus(ws.id, [row.id], ws.options['書類審査中']);
+    await changeStatus(ws.id, [row.id], ws.options['応募完了']);
+    await changeStatus(ws.id, [row.id], ws.options['応募完了']);
     expect((await stored(row.id)).applied_on).toBe('2026-01-02');
     expect(await history(row.id)).toHaveLength(1);
   });
@@ -158,7 +158,7 @@ describe('batch operations', () => {
 
   it('deletes applications together with their history', async () => {
     const row = await create();
-    await changeStatus(ws.id, [row.id], ws.options['書類審査中']);
+    await changeStatus(ws.id, [row.id], ws.options['応募完了']);
     await expect(deleteApplications(ws.id, [row.id])).resolves.toEqual({ ok: true });
     const [{ n }] = await admin`select count(*)::int as n from status_changes where application_id = ${row.id}`;
     expect(n).toBe(0);
@@ -168,7 +168,7 @@ describe('batch operations', () => {
 describe('archived workspace', () => {
   it('rejects every write but still allows reading history', async () => {
     const row = await create();
-    await changeStatus(ws.id, [row.id], ws.options['書類審査中']);
+    await changeStatus(ws.id, [row.id], ws.options['応募完了']);
     await admin`update workspaces set archived_at = now() where id = ${ws.id}`;
     const readOnly = { ok: false, error: ja.workspace.archivedReadOnly };
 
