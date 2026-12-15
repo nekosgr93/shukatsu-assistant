@@ -53,7 +53,7 @@
   - `COLUMN_IDS` 裡的 `'channel'` 換成 `'source'`（位置不變，最後一個）；`DEFAULT_HIDDEN_COLUMNS` 不含 `'source'`；`TEXT_LIMITS` 拿掉 `channel`
   - `ja.applications.columns.source = '応募経路'`（取代 `channel`）
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 `tests/db/source-options.test.ts`（DB 層，用 admin 連線準備資料、`actAs` 切換使用者）：
 - `deleting a source sets applications to unset`：建一筆應募用 `ws.sources['自己応募']`，admin 刪掉這個來源 → 應募還在，`source_option_id` 是 null。
@@ -70,12 +70,12 @@ expect(await admin`select label, color, sort_order from source_options where wor
   ]);
 ```
 
-- [ ] **Step 2: 執行，確認失敗**
+- [x] **Step 2: 執行，確認失敗**
 
 Run: `pnpm vitest run tests/db/source-options.test.ts tests/db/workspaces.test.ts`
 Expected: FAIL（`source_options` 不存在）
 
-- [ ] **Step 3: 寫 migration**
+- [x] **Step 3: 寫 migration**
 
 `-- migrate:up`：
 - `source_options`：`id uuid pk default gen_random_uuid()`、`workspace_id uuid not null references workspaces on delete cascade`、`label text not null check (length(btrim(label)) between 1 and 50)`、`color text not null`、`sort_order int not null`、`unique (workspace_id, label)`、`constraint source_options_workspace_id_id_key unique (workspace_id, id)`；索引 `(workspace_id, sort_order)`。
@@ -89,19 +89,19 @@ Expected: FAIL（`source_options` 不存在）
 
 `-- migrate:down`：反過來（加回 `channel text not null default '' check (length(channel) <= 100)`、刪欄位、刪表格）。
 
-- [ ] **Step 4: 更新程式**
+- [x] **Step 4: 更新程式**
 
 - `schema.ts` 加上 `sourceOptions`，`applications` 拿掉 `channel`、加上 `sourceOptionId: uuid('source_option_id')`。
 - 照上面 Interfaces 改型別、columns、constants。`createWorkspace` 在同一筆交易裡插入 `DEFAULT_SOURCE_OPTIONS`；`makeWorkspace` 也插入並回傳 `sources`。
 - 把 `channel` 從表格（textColumn 的 id 清單）、詳細側欄（`応募経路` 那一列先拿掉，Task 3 會換成來源）、CSV 匯入（`ImportTarget`、`HEADER_WORDS`、`build`、`payload-schema`、`actions`）拿掉。CSV 的 `応募経路` 等欄名暫時不對應（Task 4 處理）。
 - 現有測試裡用到 `channel` 的地方跟著改。
 
-- [ ] **Step 5: 套用並確認**
+- [x] **Step 5: 套用並確認**
 
 Run: `pnpm db:migrate && pnpm db:check && pnpm test`
 Expected: migration 套用成功；`schema.ts matches DB (12 tables)`；全部測試通過。
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add -A && git commit -m "feat: 新增 source_options，應募改用 source_option_id 取代 channel (#18)"
@@ -127,7 +127,7 @@ git add -A && git commit -m "feat: 新增 source_options，應募改用 source_o
   - `moveOption/removeOption/restoreOption<T extends { rowKey: string; id: string | null; deleted: boolean }>(draft: T[], rowKey: string, …): T[]`
   - `ja.nav.sourceOptions = '応募経路の選択肢'`；`ja.sourceOptions`：`section`（同 nav）、`description`、`unset: '未設定'`、`deleteUnsetsConfirm: (n: number) => \`${n} 件の応募が未設定になります。削除しますか？\``、`inUse` 等共用字串直接用 `ja.statusOptions` 的
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 `tests/db/source-options.test.ts` 加上 `describe('saveSourceOptions')`，寫法照 `tests/db/status-options.test.ts`（`base()`、`expectRejected()`）：
 - `saves additions, edits, reorder and deletions in one call`：sort_order 依序是 10、20、30…
@@ -146,24 +146,24 @@ git add -A && git commit -m "feat: 新增 source_options，應募改用 source_o
 - 刪掉沒在使用的選項 → 不跳 confirm，直接保存
 - 沒有「到達段階」的下拉選單
 
-- [ ] **Step 2: 執行，確認失敗**
+- [x] **Step 2: 執行，確認失敗**
 
 Run: `pnpm vitest run tests/db/source-options.test.ts src/lib/source-options "src/app/(app)/workspaces/[workspaceId]/source-options"`
 Expected: FAIL（模組不存在）
 
-- [ ] **Step 3: 實作**
+- [x] **Step 3: 實作**
 
 - `saveSourceOptions` 照 `saveStatusOptions`：同一筆交易、清單必須剛好涵蓋目前所有選項、名稱暫時改名避免互換時撞 unique、sort_order 是 `(i + 1) * 10`。差別：沒有 stage；`options` 可以是空陣列；刪除時不檢查使用中（外鍵會清空）。錯誤訊息用 `ja.statusOptions` 的；unique 違反的 constraint 名稱是 `source_options_workspace_id_label_key`。
 - 編輯器照 `StatusOptionsEditor`，去掉 stage；刪除使用中的選項不禁止，列上顯示 `ja.statusOptions.inUse(n)`；保存時若刪除的選項使用筆數合計 N > 0，先 `window.confirm(deleteUnsetsConfirm(N))`。`useLeaveGuard` 從 `../status-options/use-leave-guard` import。
 - `page.tsx` 照 `status-options/page.tsx`。
 - 側邊欄在 `statusOptions` 後面加 `${base}/source-options`。
 
-- [ ] **Step 4: 執行，確認通過**
+- [x] **Step 4: 執行，確認通過**
 
 Run: `pnpm test`
 Expected: 全部通過（包含原本的 `status-options` 測試，確認進捗選項的行為沒變）
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A && git commit -m "feat: 應募経路の選択肢 管理頁 (#18)"
@@ -189,7 +189,7 @@ git add -A && git commit -m "feat: 應募経路の選択肢 管理頁 (#18)"
   - `TableContext.sourceOptions: SourceOption[]`
   - `sourceRankAccessor(order: Map<string, number>) => (r: ApplicationRow) => number | undefined`（`table-features.ts`；null 回傳 undefined，配合 `sortUndefined: 'last'`）
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 - `view.test.ts`：
   - `filterRows` 用 `{ sourceOptionIds: [A] }` 只留來源 A 的列
@@ -202,12 +202,12 @@ git add -A && git commit -m "feat: 應募経路の選択肢 管理頁 (#18)"
   - 用別的 workspace 的來源 id → `{ ok: false, error: ja.applications.optionNotFound }`
   - 不是 uuid → 驗證錯誤
 
-- [ ] **Step 2: 執行，確認失敗**
+- [x] **Step 2: 執行，確認失敗**
 
 Run: `pnpm vitest run src/lib/applications tests/db/applications.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: 實作**
+- [x] **Step 3: 實作**
 
 - `updateApplication` 的 `toError`：`pg?.code === '23503'` → `ja.applications.optionNotFound`。
 - 表格新增 `source` 欄（`helper.accessor('sourceOptionId', { id: 'source', … })`）：`BadgeSelect`，選項是全部來源加上最後一個 `{ value: NO_SOURCE, label: ja.sourceOptions.unset, color: 'gray' }`；值 null 時傳 `NO_SOURCE`；選 `NO_SOURCE` 時 patch `{ sourceOptionId: null }`。排序用 `sourceRankAccessor` 加 `sortUndefined: 'last'`。寬度 140。
@@ -215,12 +215,12 @@ Expected: FAIL
 - 篩選列加一個「応募経路」欄位：`Checks` 列出全部來源和「未設定」；`isActive`、`clearField`、`summary` 跟著加。
 - `page.tsx`、`applications-view.tsx` 把 `sourceOptions` 傳下去。
 
-- [ ] **Step 4: 執行，確認通過**
+- [x] **Step 4: 執行，確認通過**
 
 Run: `pnpm test && pnpm lint`
 Expected: 全部通過
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A && git commit -m "feat: 應募列表可以設定、排序、篩選應募経路 (#18)"
@@ -240,7 +240,7 @@ git add -A && git commit -m "feat: 應募列表可以設定、排序、篩選應
   - `ImportTarget` 加上 `'source'`；`HEADER_WORDS.source = ['応募経路', 'Channel', 'Source', '管道']`
   - `ImportRow.source: string`（trim 後的名稱，`''` 是未設定）
 
-- [ ] **Step 1: 寫失敗的測試**
+- [x] **Step 1: 寫失敗的測試**
 
 - `columns.test.ts`：`autoMapColumns(['会社', '応募経路'])` → `['company', 'source']`；`Source` 也對應到 `source`。
 - `build.test.ts`：
@@ -251,23 +251,23 @@ git add -A && git commit -m "feat: 應募列表可以設定、排序、篩選應
   - 空白 → `source_option_id` 是 null
   - 匯入失敗（例如之後的寫入出錯）時，新增的來源也一起 rollback
 
-- [ ] **Step 2: 執行，確認失敗**
+- [x] **Step 2: 執行，確認失敗**
 
 Run: `pnpm vitest run src/lib/csv-import tests/db/csv-import.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: 實作**
+- [x] **Step 3: 實作**
 
 - `build`：`source: get('source')`，長度檢查用 50（RowError，`ja.statusOptions.labelTooLong`）。
 - `payload-schema`：`source: z.string().trim().max(50, …)`。
 - `importApplications`：在同一筆交易裡讀出既有來源，收集 payload 裡不在既有名稱中的不重複名稱，依出現順序插入（gray、sort_order 接在最大值後面每個 +10），再把每列的名稱對到 id（`''` → null）。
 
-- [ ] **Step 4: 執行，確認通過**
+- [x] **Step 4: 執行，確認通過**
 
 Run: `pnpm test`
 Expected: 全部通過
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A && git commit -m "feat: CSV 匯入應募経路，找不到的選項自動新增 (#18)"
@@ -280,14 +280,14 @@ git add -A && git commit -m "feat: CSV 匯入應募経路，找不到的選項�
 **Files:**
 - Modify: `phase_1.md`（資料表的 applications 欄位把 `channel` 換成 `source_option_id`、新增 `source_options` 一列；預設隱藏欄位的說明拿掉應募経路；畫面清單加上來源選項頁）
 
-- [ ] **Step 1: 更新 `phase_1.md`**
+- [x] **Step 1: 更新 `phase_1.md`**
 
-- [ ] **Step 2: 最後確認**
+- [x] **Step 2: 最後確認**
 
 Run: `pnpm lint && pnpm test && rm -rf .next && pnpm build`
 Expected: 全部通過
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add -A && git commit -m "docs: phase_1 加上應募経路選項 (#18)"
@@ -301,3 +301,21 @@ git add -A && git commit -m "docs: phase_1 加上應募経路選項 (#18)"
 - 刪除使用中的來源，確認提醒的件數，刪除後那些應募變成未設定
 - CSV 匯入一個有「応募経路」欄的檔案
 - 部署前對 Neon 跑 migration（README 的步驟）
+
+---
+
+## 實作時和計劃不同的地方
+
+- **Task 1**：migration 另外加了 `grant update (source_option_id) on applications to app_user`。baseline 的 applications 是欄位層級的 update 權限，不加的話 app 改不了來源。
+- **Task 2**：`ColorSelect` 移到 `src/components/color-select.tsx`，進捗和來源的編輯器都從這裡 import。計劃原本寫從 `status-options-editor.tsx` export，但那樣會連帶載入進捗的 server action，元件測試無法執行。
+- **Task 3**：`parseViewState` 的第三個參數 `sourceOptionIds` 是必填，現有測試補上 `[]`。選填的話，呼叫端忘了傳會把所有來源篩選丟掉。
+
+## 最後 review 提到、先不處理的小問題
+
+- 本機舊的儲存檢視裡有 `channel` 欄位時，欄位設定和排序會整段退回預設。正式環境沒有資料，只影響本機。
+- CSV 匯入新增來源後，畫面重新取得選項前，那些儲存格會短暫空白。
+- CSV 匯入的同時在別的分頁新增同名來源，會顯示一般錯誤而不是「名稱重複」。
+- `sourceOptionId` 不是 uuid 時，錯誤訊息是 zod 的英文預設訊息（只有竄改請求才會遇到）。
+- CSV 匯入的 DB 測試沒有前後空白的列（trim 在 payload schema 做，已有 build 的測試）。
+- 設計文件寫「拖曳排序」，實作是 ↑↓ 按鈕，和進捗選項一致。
+- 刪除確認的件數用的是頁面載入時的數字，別的分頁之後再指定的不會算進去（外鍵仍會正確清空）。
