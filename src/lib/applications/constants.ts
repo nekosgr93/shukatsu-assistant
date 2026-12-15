@@ -29,12 +29,12 @@ export const COLUMN_IDS = [
   'appliedOn',
   'location',
   'salary',
-  'channel',
+  'source',
 ] as const;
 
 export type ColumnId = (typeof COLUMN_IDS)[number];
 
-export const DEFAULT_HIDDEN_COLUMNS: ColumnId[] = ['jobUrl', 'appliedOn', 'location', 'salary', 'channel'];
+export const DEFAULT_HIDDEN_COLUMNS: ColumnId[] = ['jobUrl', 'appliedOn', 'location', 'salary'];
 
 /** 文字欄位的長度上限（DB 的 check 與這裡一致）。 */
 export const TEXT_LIMITS = {
@@ -43,10 +43,12 @@ export const TEXT_LIMITS = {
   industry: 100,
   location: 200,
   salary: 100,
-  channel: 100,
   jobUrl: 2000,
   memo: 5000,
 } as const;
+
+/** 篩選和選單裡代表「來源未設定」的值（不會和 uuid 撞到）。 */
+export const NO_SOURCE = 'none';
 
 /** 批次操作一次最多處理的筆數。 */
 export const MAX_BATCH = 500;

@@ -6,9 +6,9 @@ import { redirect } from 'next/navigation';
 import { firstIssue, pickValues, type ActionResult } from '@/lib/action-result';
 import { withUser } from '@/lib/db';
 import { pgErrorOf } from '@/lib/db/errors';
-import { statusOptions, workspaces } from '@/lib/db/schema';
+import { sourceOptions, statusOptions, workspaces } from '@/lib/db/schema';
 import { ja } from '@/messages/ja';
-import { DEFAULT_STATUS_OPTIONS } from './defaults';
+import { DEFAULT_SOURCE_OPTIONS, DEFAULT_STATUS_OPTIONS } from './defaults';
 import { ensureWritable } from './guards';
 import { getOwnedWorkspace } from './queries';
 import { workspaceInputSchema } from './schemas';
@@ -45,6 +45,9 @@ export async function createWorkspace(
       await tx
         .insert(statusOptions)
         .values(DEFAULT_STATUS_OPTIONS.map((o) => ({ ...o, workspaceId: ws.id })));
+      await tx
+        .insert(sourceOptions)
+        .values(DEFAULT_SOURCE_OPTIONS.map((o) => ({ ...o, workspaceId: ws.id })));
       return ws.id;
     });
   } catch {

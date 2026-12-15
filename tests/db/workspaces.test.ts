@@ -38,6 +38,10 @@ describe('createWorkspace', () => {
     expect(ws).toEqual({ name: '新しい活動', owner_id: U.id });
     const opts = await admin`select label from status_options where workspace_id = ${id} order by sort_order`;
     expect(opts.map((o) => o.label)).toEqual(DEFAULT_STATUS_OPTIONS.map((o) => o.label));
+    expect(await admin`select label, color, sort_order from source_options where workspace_id = ${id} order by sort_order`).toEqual([
+      { label: '自己応募', color: 'green', sort_order: 10 },
+      { label: 'LinkedInヘッドハンター', color: 'blue', sort_order: 20 },
+    ]);
   });
 
   it('validates the name', async () => {

@@ -1,6 +1,7 @@
 // 列表的篩選、搜尋、統計（純函式，client 端使用）。
 import type { ViewFilters, ViewState } from './schemas';
 import type { ApplicationRow } from './types';
+import { NO_SOURCE } from './constants';
 import { toLocalDate } from './format';
 
 export type Stats = { total: number; interview: number; final: number; offer: number };
@@ -22,12 +23,14 @@ export function filterRows(rows: ApplicationRow[], f: ViewFilters, search: strin
   const statuses = f.statusOptionIds?.length ? new Set(f.statusOptionIds) : null;
   const priorities = f.priorities?.length ? new Set<string>(f.priorities) : null;
   const industries = f.industries?.length ? new Set(f.industries) : null;
+  const sources = f.sourceOptionIds?.length ? new Set(f.sourceOptionIds) : null;
   const q = search.trim().toLowerCase();
 
   return rows.filter((r) => {
     if (statuses && !statuses.has(r.statusOptionId)) return false;
     if (priorities && !priorities.has(r.priority)) return false;
     if (industries && !industries.has(r.industry)) return false;
+    if (sources && !sources.has(r.sourceOptionId ?? NO_SOURCE)) return false;
     if (f.minStage && r.stage < f.minStage) return false;
     if (f.updatedFrom || f.updatedTo) {
       const d = toLocalDate(r.updatedAt, timeZone);

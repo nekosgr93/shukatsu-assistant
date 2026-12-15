@@ -3,11 +3,11 @@
 import { asc, eq, max, sql } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { firstIssue, type ActionResult } from '@/lib/action-result';
-import { applicationRowColumns, statusOptionColumns } from '@/lib/applications/queries';
+import { applicationRowColumns, sourceOptionColumns, statusOptionColumns } from '@/lib/applications/queries';
 import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
 import { withUser } from '@/lib/db';
 import { pgErrorOf } from '@/lib/db/errors';
-import { applications, statusChanges, statusOptions } from '@/lib/db/schema';
+import { applications, sourceOptions, statusChanges, statusOptions } from '@/lib/db/schema';
 import { ensureWritable } from '@/lib/workspaces/guards';
 import { getOwnedWorkspace, getProfile } from '@/lib/workspaces/queries';
 import { ja } from '@/messages/ja';
@@ -29,7 +29,7 @@ function toError(e: unknown): ActionResult {
   return { ok: false, error: ja.common.unexpectedError };
 }
 
-/** 一次寫入整批應募與新的進捗選項；全部在同一筆交易，任何一步失敗就整批不寫。 */
+/** 一次寫入整批應募與新的進捗、來源選項；全部在同一筆交易，任何一步失敗就整批不寫。 */
 export async function importApplications(workspaceId: string, payload: ImportPayload): Promise<ImportResult> {
   const ws = await getOwnedWorkspace(workspaceId);
   const blocked = ensureWritable(ws);
@@ -77,6 +77,20 @@ export async function importApplications(workspaceId: string, payload: ImportPay
         return created.get(r.status.newKey)!;
       });
 
+      // 來源：依名稱對到既有選項；找不到的依出現順序新增（灰色，排在最後）
+      const existingSources = await tx.select(sourceOptionColumns).from(sourceOptions).where(eq(sourceOptions.workspaceId, ws.id));
+      const sourceByLabel = new Map(existingSources.map((o) => [o.label, o.id]));
+      const missing = [...new Set(rows.map((r) => r.source).filter((l) => l !== '' && !sourceByLabel.has(l)))];
+      if (missing.length > 0) {
+        const topSource = existingSources.reduce((m, o) => Math.max(m, o.sortOrder), 0);
+        const created = await tx
+          .insert(sourceOptions)
+          .values(missing.map((label, i) => ({ workspaceId: ws.id, label, color: 'gray', sortOrder: topSource + 10 * (i + 1) })))
+          .returning({ id: sourceOptions.id, label: sourceOptions.label });
+        for (const o of created) sourceByLabel.set(o.label, o.id);
+      }
+      const sourceIds = rows.map((r) => (r.source === '' ? null : sourceByLabel.get(r.source)!));
+
       const inserted = await tx
         .insert(applications)
         .values(
@@ -90,7 +104,7 @@ export async function importApplications(workspaceId: string, payload: ImportPay
             memo: r.memo,
             location: r.location,
             salary: r.salary,
-            channel: r.channel,
+            sourceOptionId: sourceIds[i],
             appliedOn: r.appliedOn,
             statusOptionId: targets[i].id,
             stage: targets[i].stage,

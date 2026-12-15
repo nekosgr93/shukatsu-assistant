@@ -22,3 +22,9 @@ export const DEFAULT_STATUS_OPTIONS: readonly {
   { label: '内定辞退', stage: 4, color: 'gray', sortOrder: 120 },
   { label: '選考辞退', stage: null, color: 'gray', sortOrder: 130 },
 ];
+
+/** 建立 workspace 時帶入的預設來源（応募経路）選項。 */
+export const DEFAULT_SOURCE_OPTIONS: readonly { label: string; color: string; sortOrder: number }[] = [
+  { label: '自己応募', color: 'green', sortOrder: 10 },
+  { label: 'LinkedInヘッドハンター', color: 'blue', sortOrder: 20 },
+];

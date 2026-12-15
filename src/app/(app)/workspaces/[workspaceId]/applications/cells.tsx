@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom';
 import { Badge } from '@/components/badge';
 import { TEXT_LIMITS } from '@/lib/applications/constants';
 import { ja } from '@/messages/ja';
+import { NO_SOURCE } from '@/lib/applications/constants';
+import type { SourceOption } from '@/lib/applications/types';
 
 /** 點擊後變成輸入框的文字儲存格。Enter（多行時為 Ctrl/⌘+Enter）或失焦存檔，Esc 取消。 */
 export function EditableText({
@@ -225,6 +227,35 @@ export function BadgeSelect({
           document.body,
         )}
     </div>
+  );
+}
+
+/** 來源（応募経路）的單選：最後一個選項是「未設定」，選它時回傳 null。 */
+export function SourceSelect({
+  value,
+  options,
+  onChange,
+  readOnly,
+  label,
+}: {
+  value: string | null;
+  options: SourceOption[];
+  onChange: (next: string | null) => void;
+  readOnly?: boolean;
+  label: string;
+}) {
+  const choices: BadgeChoice[] = [
+    ...options.map((o) => ({ value: o.id, label: o.label, color: o.color })),
+    { value: NO_SOURCE, label: ja.sourceOptions.unset, color: 'gray' },
+  ];
+  return (
+    <BadgeSelect
+      label={label}
+      value={value ?? NO_SOURCE}
+      choices={choices}
+      readOnly={readOnly}
+      onChange={(v) => onChange(v === NO_SOURCE ? null : v)}
+    />
   );
 }
 

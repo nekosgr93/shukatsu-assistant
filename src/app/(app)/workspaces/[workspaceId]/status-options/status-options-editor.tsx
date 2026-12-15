@@ -1,7 +1,8 @@
 'use client';
 
 import { useRef, useState, useTransition } from 'react';
-import { Badge, STATUS_COLORS } from '@/components/badge';
+import { Badge } from '@/components/badge';
+import { ColorSelect } from '@/components/color-select';
 import { Button, Input, Notice, Select } from '@/components/ui';
 import { STAGES } from '@/lib/applications/constants';
 import type { StatusOption } from '@/lib/applications/types';
@@ -44,18 +45,6 @@ function StageSelect({ value, onChange, disabled }: { value: number | null; onCh
         </option>
       ))}
       <option value={INHERIT}>{t.inheritStage}</option>
-    </Select>
-  );
-}
-
-function ColorSelect({ value, onChange, disabled }: { value: string; onChange: (c: string) => void; disabled?: boolean }) {
-  return (
-    <Select aria-label={t.color} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} className="w-28">
-      {STATUS_COLORS.map((c) => (
-        <option key={c} value={c}>
-          {t.colors[c]}
-        </option>
-      ))}
     </Select>
   );
 }

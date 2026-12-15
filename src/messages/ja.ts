@@ -62,6 +62,7 @@ export const ja = {
     applications: '応募一覧',
     calendar: 'カレンダー',
     statusOptions: '進捗の選択肢',
+    sourceOptions: '応募経路の選択肢',
     workspaceSettings: 'ワークスペース設定',
     profileSettings: '個人設定',
   },
@@ -98,7 +99,7 @@ export const ja = {
       appliedOn: '応募日',
       location: '勤務地',
       salary: '年収',
-      channel: '応募経路',
+      source: '応募経路',
     },
     companyRequired: '会社名を入力してください。',
     tooLong: (field: string, max: number) => `${field}は ${max} 文字以内で入力してください。`,
@@ -123,7 +124,7 @@ export const ja = {
     minStageLabels: { 1: '応募済以上', 2: '面接以上', 3: '最終面接以上', 4: '内定' },
     minStageChip: '段階',
     addFilter: '＋ Filter',
-    filterFields: { status: '進捗', priority: '順位', industry: '業界', updatedAt: '更新日' },
+    filterFields: { status: '進捗', priority: '順位', industry: '業界', source: '応募経路', updatedAt: '更新日' },
     removeFilter: (label: string) => `${label}の条件を外す`,
     noIndustries: '業界が入力された応募がありません。',
     from: '開始',
@@ -163,6 +164,13 @@ export const ja = {
       selectRow: (company: string) => `${company}を選択`,
     },
     count: (shown: number, total: number) => (shown === total ? `${total} 件` : `${shown} / ${total} 件`),
+  },
+
+  sourceOptions: {
+    section: '応募経路の選択肢',
+    description: '応募経路として選べる選択肢です。削除すると、その経路の応募は「未設定」になります。',
+    unset: '未設定',
+    deleteUnsetsConfirm: (n: number) => `${n} 件の応募が未設定になります。削除しますか？`,
   },
 
   statusOptions: {
@@ -226,7 +234,7 @@ export const ja = {
       appliedOn: '応募日',
       location: '勤務地',
       salary: '年収',
-      channel: '応募経路',
+      source: '応募経路',
       appendMemo: 'メモに追加',
       skip: 'インポートしない',
     },

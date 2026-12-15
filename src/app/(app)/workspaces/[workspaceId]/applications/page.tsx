@@ -5,7 +5,7 @@ import { ApplicationsView } from './applications-view';
 /** 應募一覽：資料在 server 讀好，之後的編輯都在 client 端樂觀更新。 */
 export default async function ApplicationsPage({ params }: PageProps<'/workspaces/[workspaceId]/applications'>) {
   const { workspaceId } = await params;
-  const { workspace, applications, options, view, timezone } = await loadApplicationsPage(workspaceId);
+  const { workspace, applications, options, sourceOptions, view, timezone } = await loadApplicationsPage(workspaceId);
 
   return (
     <div className="space-y-4">
@@ -14,6 +14,7 @@ export default async function ApplicationsPage({ params }: PageProps<'/workspace
         workspaceId={workspace.id}
         readOnly={Boolean(workspace.archivedAt)}
         options={options}
+        sourceOptions={sourceOptions}
         initialRows={applications}
         initialView={view}
         timezone={timezone}
