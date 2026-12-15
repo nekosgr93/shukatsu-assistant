@@ -3,7 +3,7 @@
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { firstIssue, type ActionResult } from '@/lib/action-result';
+import { firstIssue, type ActionResult, unexpected } from '@/lib/action-result';
 import { statusOptionColumns } from '@/lib/applications/queries';
 import type { StatusOption } from '@/lib/applications/types';
 import { STATUS_COLORS } from '@/components/badge';
@@ -39,8 +39,7 @@ function toError(e: unknown): ActionResult {
   const pg = pgErrorOf(e);
   if (pg?.constraint === 'status_options_workspace_id_label_key') return { ok: false, error: t.duplicateLabel };
   if (pg?.message.includes('row-level security')) return { ok: false, error: ja.workspace.archivedReadOnly };
-  console.error(e);
-  return { ok: false, error: ja.common.unexpectedError };
+  return unexpected('saveStatusOptions', e);
 }
 
 /**

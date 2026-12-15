@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import type { ActionResult } from '@/lib/action-result';
+import { type ActionResult, unexpected } from '@/lib/action-result';
 import { withUser } from '@/lib/db';
 import { pgErrorOf } from '@/lib/db/errors';
 import { savedViews } from '@/lib/db/schema';
@@ -29,7 +29,6 @@ export async function saveView(workspaceId: string, view: ViewState): Promise<Ac
     return { ok: true };
   } catch (e) {
     if (pgErrorOf(e)?.message.includes('row-level security')) return { ok: false, error: ja.workspace.archivedReadOnly };
-    console.error(e);
-    return { ok: false, error: ja.common.unexpectedError };
+    return unexpected('saveView', e);
   }
 }
