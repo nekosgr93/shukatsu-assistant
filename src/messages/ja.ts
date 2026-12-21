@@ -323,7 +323,7 @@ export const ja = {
       applicationNoMatch: '該当する応募がありません',
       noApplication: 'なし',
       counterpart: '相手',
-      counterpartHint: '例：doda 山田さん',
+      counterpartHint: '例：面接官 田中さん／doda 山田さん',
       start: '開始',
       end: '終了',
       format: '形式',
