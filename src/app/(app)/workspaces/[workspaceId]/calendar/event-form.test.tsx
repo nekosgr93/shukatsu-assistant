@@ -259,6 +259,22 @@ describe('event card', () => {
     expect(screen.queryByRole('link', { name: ja.events.openApplication })).toBeNull();
   });
 
+  it('shows the counterpart (e.g. the interviewer) under the title', async () => {
+    setup({ events: [{ ...event, counterpart: '田中さん' }] });
+    await openCard();
+    const card = screen.getByRole('dialog', { name: 'A社｜一次面接' });
+    expect(within(card).getByText(`${f.counterpart}：田中さん`)).toBeTruthy();
+  });
+
+  it('shows no counterpart line when it is empty or already the title', async () => {
+    setup({ events: [event, { ...event, id: 'e2', startsAt: '2026-12-09T03:00:00.000Z', endsAt: '2026-12-09T04:00:00.000Z', applicationId: null, company: null, counterpart: 'doda' }] });
+    await openCard();
+    expect(screen.getByRole('dialog').textContent).not.toContain(`${f.counterpart}：`);
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: '12:00 doda｜一次面接' }));
+    expect(screen.getByRole('dialog').textContent).not.toContain(`${f.counterpart}：`);
+  });
+
   it('closes with Escape', async () => {
     setup({ events: [event] });
     await openCard();

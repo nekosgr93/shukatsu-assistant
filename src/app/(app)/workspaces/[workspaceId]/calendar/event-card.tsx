@@ -106,6 +106,12 @@ export function EventCard({
           ✕
         </button>
       </div>
+      {/* 沒有連結應募時，相手已經是標題，不再重複顯示。 */}
+      {event.company && event.counterpart && (
+        <p className="break-all text-stone-700">
+          {t.form.counterpart}：{event.counterpart}
+        </p>
+      )}
       <p className="text-stone-700">{timeRange(event, timezone)}</p>
       {event.format && <p className="text-stone-700">{t.formats[event.format]}</p>}
       {event.location &&
