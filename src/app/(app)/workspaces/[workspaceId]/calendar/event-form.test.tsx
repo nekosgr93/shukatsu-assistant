@@ -77,27 +77,40 @@ async function openCreateAt(slot = '12/9 10:00') {
   return dialog();
 }
 
-/** datetime-local：瀏覽器只在值完整時送出 change，所以直接設定整個值。 */
-function setValue(el: HTMLInputElement, value: string) {
-  fireEvent.change(el, { target: { value } });
+/** 開始／終了：日期欄位＋時、分兩個下拉（24 小時制）。回傳 'YYYY-MM-DDTHH:MM'。 */
+function when(label: string): string {
+  const g = within(within(screen.getByRole('dialog')).getByRole('group', { name: label }));
+  const v = (name: string) => (g.getByLabelText(name) as HTMLInputElement | HTMLSelectElement).value;
+  return `${v(ja.common.date)}T${v(ja.common.hour)}:${v(ja.common.minute)}`;
+}
+
+/** 日期用 change（瀏覽器只在值完整時送出），時、分用下拉選取。 */
+async function setWhen(label: string, value: string) {
+  const g = within(within(screen.getByRole('dialog')).getByRole('group', { name: label }));
+  const [date, time] = value.split('T');
+  if ((g.getByLabelText(ja.common.date) as HTMLInputElement).value !== date) {
+    fireEvent.change(g.getByLabelText(ja.common.date), { target: { value: date } });
+  }
+  await userEvent.selectOptions(g.getByLabelText(ja.common.hour), time.slice(0, 2));
+  await userEvent.selectOptions(g.getByLabelText(ja.common.minute), time.slice(3, 5));
 }
 
 describe('creating an event', () => {
   it('fills the clicked time and one hour later', async () => {
     setup();
     await openCreateAt();
-    expect(field(f.start).value).toBe('2026-12-09T10:00');
-    expect(field(f.end).value).toBe('2026-12-09T11:00');
+    expect(when(f.start)).toBe('2026-12-09T10:00');
+    expect(when(f.end)).toBe('2026-12-09T11:00');
   });
 
   it('moves the end with the start, keeping the length', async () => {
     setup();
     await openCreateAt();
-    setValue(field(f.start), '2026-12-09T13:00');
-    expect(field(f.end).value).toBe('2026-12-09T14:00');
-    setValue(field(f.end), '2026-12-09T15:30');
-    setValue(field(f.start), '2026-12-09T14:00');
-    expect(field(f.end).value).toBe('2026-12-09T16:30');
+    await setWhen(f.start, '2026-12-09T13:00');
+    expect(when(f.end)).toBe('2026-12-09T14:00');
+    await setWhen(f.end, '2026-12-09T15:30');
+    await setWhen(f.start, '2026-12-09T14:00');
+    expect(when(f.end)).toBe('2026-12-09T16:30');
   });
 
   it('sends the input, with the application optional', async () => {
@@ -258,7 +271,7 @@ describe('event card', () => {
     await openCard();
     await userEvent.click(screen.getByRole('button', { name: ja.events.edit }));
     expect(screen.getByRole('dialog', { name: f.editTitle })).toBeTruthy();
-    expect(field(f.start).value).toBe('2026-12-09T10:00');
+    expect(when(f.start)).toBe('2026-12-09T10:00');
     expect(picker().textContent).toContain('A社（エンジニア）');
     await userEvent.click(screen.getByRole('button', { name: f.save }));
     expect(update).toHaveBeenCalledWith(

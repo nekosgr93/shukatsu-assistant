@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { TimeSelect } from '@/components/time-select';
 import { Button, Field, Input, Notice, Select, Textarea } from '@/components/ui';
 import { createEvent, updateEvent } from '@/lib/events/actions';
 import { EVENT_FORMATS, EVENT_KINDS, type EventFormat, type EventKind } from '@/lib/events/constants';
@@ -132,14 +133,8 @@ export function EventFormDialog({
           <Field label={f.counterpart}>
             <Input placeholder={f.counterpartHint} value={values.counterpart} onChange={(e) => set({ counterpart: e.target.value })} />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={f.start}>
-              <Input type="datetime-local" required value={values.start} onChange={(e) => onStart(e.target.value)} />
-            </Field>
-            <Field label={f.end}>
-              <Input type="datetime-local" required value={values.end} onChange={(e) => set({ end: e.target.value })} />
-            </Field>
-          </div>
+          <DateTimeInput label={f.start} value={values.start} onChange={onStart} />
+          <DateTimeInput label={f.end} value={values.end} onChange={(end) => set({ end })} />
           <Field label={f.format}>
             <Select value={values.format ?? ''} onChange={(e) => set({ format: (e.target.value || null) as EventFormat | null })}>
               <option value="">{f.noFormat}</option>
@@ -167,5 +162,26 @@ export function EventFormDialog({
         </form>
       </div>
     </>
+  );
+}
+
+/** 開始／終了：日期用瀏覽器的日期欄位，時間用 24 小時制的下拉。value 是 'YYYY-MM-DDTHH:MM'。 */
+function DateTimeInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const [date = '', time = '00:00'] = value.split('T');
+  return (
+    <div role="group" aria-label={label} className="space-y-1">
+      <span className="block text-sm font-medium text-stone-700">{label}</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          type="date"
+          aria-label={ja.common.date}
+          required
+          value={date}
+          onChange={(e) => onChange(`${e.target.value}T${time}`)}
+          className="w-auto"
+        />
+        <TimeSelect value={time} onChange={(next) => onChange(`${date}T${next}`)} />
+      </div>
+    </div>
   );
 }
