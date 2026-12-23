@@ -113,7 +113,8 @@ export const ja = {
     tooMany: '一度に操作できるのは 500 件までです。',
     nothingSelected: '応募が選択されていません。',
     addNew: '＋ 新規',
-    newCompanyPlaceholder: '会社名を入力して Enter',
+    added: (company: string) => `${company} を追加しました。`,
+    addedHidden: (company: string) => `${company} を追加しました（現在の絞り込みでは表示されません）。`,
     newDialog: {
       title: '応募を追加',
       submit: '追加',
