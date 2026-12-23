@@ -126,7 +126,6 @@ export function NewApplicationDialog({
           </button>
         </div>
         <form onSubmit={submit} className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          {error && <Notice tone="error">{error}</Notice>}
           <Field label={col.company}>
             <Input
               autoFocus
@@ -177,6 +176,8 @@ export function NewApplicationDialog({
           <Field label={col.memo}>
             <Textarea value={values.memo} maxLength={TEXT_LIMITS.memo} onChange={(e) => set({ memo: e.target.value })} />
           </Field>
+          {/* 表單會捲動：錯誤放在按鈕旁邊，按「追加」的人才看得到 */}
+          {error && <Notice tone="error">{error}</Notice>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" disabled={busy} onClick={onClose}>
               {d.cancel}

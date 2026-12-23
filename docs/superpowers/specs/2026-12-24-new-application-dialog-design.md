@@ -69,8 +69,8 @@ Issue：#25
 └──────────────────────────────────────┘
 ```
 
-- 表單是一般的受控表單，按「追加」才送出（同 `calendar/event-form-dialog.tsx`）；遮罩與外框同 `ImportDialog`。Esc、點遮罩、キャンセル 關閉；送出中不能關。
-- 会社空白時不能送出；server 回傳錯誤時顯示在 popup 內，popup 不關，已填的內容保留。
+- 表單是一般的受控表單，按「追加」才送出（同 `calendar/event-form-dialog.tsx`）；外框同 `ImportDialog`。✕、Esc、キャンセル 關閉；點遮罩不關（同行程表單，避免丟掉輸入）；選單開著時 Esc 只關選單；送出中不能關。
+- 会社空白時不能送出；server 回傳錯誤時顯示在 popup 內的按鈕旁邊，popup 不關，已填的內容保留。
 - 成功後的 notice 用現有的 `setNotice`（工具列下方、3 秒消失）：「〇〇 を追加しました。」；新的列被目前的篩選擋住時，補一句說明它不在目前的顯示裡。
 - 移除 `NewRow` 與 `ApplicationsTable` 的 `footer` prop。
 

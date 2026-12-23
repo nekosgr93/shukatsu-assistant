@@ -88,7 +88,10 @@ describe('NewApplicationDialog', () => {
     const user = setup();
     await user.type(company(), 'A社');
     await user.click(submit());
-    await screen.findByText(t.optionNotFound);
+    const notice = await screen.findByText(t.optionNotFound);
+    // 表單會捲動：錯誤要在最後一個欄位之後、按鈕旁邊，按「追加」的人才看得到
+    const memo = screen.getByLabelText(t.columns.memo);
+    expect(memo.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(onCreated).not.toHaveBeenCalled();
     expect(company()).toHaveProperty('value', 'A社');
   });
