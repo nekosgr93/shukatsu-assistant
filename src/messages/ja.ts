@@ -114,6 +114,13 @@ export const ja = {
     nothingSelected: '応募が選択されていません。',
     addNew: '＋ 新規',
     newCompanyPlaceholder: '会社名を入力して Enter',
+    newDialog: {
+      title: '応募を追加',
+      submit: '追加',
+      submitting: '追加中…',
+      cancel: 'キャンセル',
+      close: '閉じる',
+    },
     empty: 'まだ応募がありません。「＋ 新規」から追加してください。',
     noMatches: '条件に一致する応募がありません。',
     dismiss: '閉じる',
