@@ -7,7 +7,7 @@ import { applicationRowColumns, sourceOptionColumns, statusOptionColumns } from 
 import type { ApplicationRow, StatusOption } from '@/lib/applications/types';
 import { withUser } from '@/lib/db';
 import { pgErrorOf } from '@/lib/db/errors';
-import { applications, sourceOptions, statusChanges, statusOptions } from '@/lib/db/schema';
+import { applications, sourceOptions, statusOptions } from '@/lib/db/schema';
 import { ensureWritable } from '@/lib/workspaces/guards';
 import { getOwnedWorkspace, getProfile } from '@/lib/workspaces/queries';
 import { ja } from '@/messages/ja';
@@ -56,14 +56,12 @@ export async function importApplications(workspaceId: string, payload: ImportPay
         .select({ top: max(statusOptions.sortOrder) })
         .from(statusOptions)
         .where(eq(statusOptions.workspaceId, ws.id));
-      const labelById = new Map(existing.map((o) => [o.id, o.label]));
       const created = new Map<string, { id: string; label: string; stage: number }>();
       for (const [i, o] of newOptions.entries()) {
         const [inserted] = await tx
           .insert(statusOptions)
           .values({ workspaceId: ws.id, label: o.label, stage: o.stage, color: o.color, sortOrder: (top ?? 0) + 10 * (i + 1) })
           .returning({ id: statusOptions.id });
-        labelById.set(inserted.id, o.label);
         created.set(o.key, { id: inserted.id, label: o.label, stage: o.stage });
       }
 
@@ -111,10 +109,7 @@ export async function importApplications(workspaceId: string, payload: ImportPay
           })),
         )
         .returning(applicationRowColumns);
-
-      await tx
-        .insert(statusChanges)
-        .values(inserted.map((a) => ({ applicationId: a.id, fromLabel: null, toLabel: labelById.get(a.statusOptionId)! })));
+      // 進捗直接套用匯入時的值，不寫變更紀錄
 
       const options = await tx
         .select(statusOptionColumns)
