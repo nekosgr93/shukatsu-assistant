@@ -13,7 +13,13 @@ import { ja } from '@/messages/ja';
 import { PRIORITY_VALUES, type Priority } from './constants';
 import { applicationRowColumns, getApplicationDetail, statusOptionColumns } from './queries';
 import { applyStatusChange } from './rules';
-import { applicationPatchSchema, createApplicationSchema, idsSchema, type ApplicationPatch } from './schemas';
+import {
+  applicationPatchSchema,
+  createApplicationSchema,
+  idsSchema,
+  type ApplicationPatch,
+  type CreateApplicationInput,
+} from './schemas';
 import type { ApplicationDetail, ApplicationRow } from './types';
 
 export type RowResult = ActionResult & { row?: ApplicationRow };
@@ -47,32 +53,40 @@ function revalidate(workspaceId: string) {
   revalidatePath(`/workspaces/${workspaceId}`, 'layout');
 }
 
-/** 新增應募：進捗為 sort_order 最小的選項（預設是「未応募」）。不寫變更紀錄。 */
-export async function createApplication(workspaceId: string, input: { company: string }): Promise<RowResult> {
+/**
+ * 新增應募：進捗為指定的選項，沒指定就用 sort_order 最小的選項（預設是「未応募」）。
+ * 応募日沒填且 stage ≥ 1 時填今天。不寫變更紀錄。
+ */
+export async function createApplication(workspaceId: string, input: CreateApplicationInput): Promise<RowResult> {
   const ws = await writableWorkspace(workspaceId);
   if (isResult(ws)) return ws;
   const parsed = createApplicationSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
+  const { statusOptionId, ...fields } = parsed.data;
   const today = todayIn((await getProfile()).timezone);
 
   try {
     const row = await withUser(async (tx) => {
-      const [first] = await tx
+      const [option] = await tx
         .select(statusOptionColumns)
         .from(statusOptions)
-        .where(eq(statusOptions.workspaceId, ws.id))
+        .where(
+          statusOptionId
+            ? and(eq(statusOptions.workspaceId, ws.id), eq(statusOptions.id, statusOptionId))
+            : eq(statusOptions.workspaceId, ws.id),
+        )
         .orderBy(asc(statusOptions.sortOrder))
         .limit(1);
-      if (!first) throw new ActionError(ja.applications.optionNotFound);
-      const stage = first.stage ?? 0;
+      if (!option) throw new ActionError(ja.applications.optionNotFound);
+      const stage = option.stage ?? 0;
       const [row] = await tx
         .insert(applications)
         .values({
+          ...fields,
           workspaceId: ws.id,
-          company: parsed.data.company,
-          statusOptionId: first.id,
+          statusOptionId: option.id,
           stage,
-          appliedOn: stage >= 1 ? today : null,
+          appliedOn: fields.appliedOn ?? (stage >= 1 ? today : null),
         })
         .returning(applicationRowColumns);
       return row;
