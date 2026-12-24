@@ -52,6 +52,67 @@ describe('createApplication', () => {
   it('rejects a blank company', async () => {
     await expect(createApplication(ws.id, { company: '  ' })).resolves.toMatchObject({ ok: false, error: t.companyRequired });
   });
+
+  it('creates with every field and the chosen status, without history', async () => {
+    const res = await createApplication(ws.id, {
+      company: 'B社',
+      jobTitle: 'エンジニア',
+      industry: 'SaaS',
+      priority: 'high',
+      memo: 'm',
+      jobUrl: 'https://example.com/job',
+      location: '東京',
+      salary: '800万',
+      sourceOptionId: ws.sources['自己応募'],
+      statusOptionId: ws.options['一次面接'],
+    });
+    expect(res).toMatchObject({
+      ok: true,
+      row: {
+        company: 'B社',
+        jobTitle: 'エンジニア',
+        industry: 'SaaS',
+        priority: 'high',
+        memo: 'm',
+        jobUrl: 'https://example.com/job',
+        location: '東京',
+        salary: '800万',
+        sourceOptionId: ws.sources['自己応募'],
+        statusOptionId: ws.options['一次面接'],
+        stage: 2,
+        appliedOn: today,
+      },
+    });
+    expect(await history(res.row!.id)).toEqual([]);
+  });
+
+  it('keeps a given appliedOn even when stage >= 1', async () => {
+    const res = await createApplication(ws.id, { company: 'C社', statusOptionId: ws.options['応募完了'], appliedOn: '2026-11-01' });
+    expect(res.row).toMatchObject({ stage: 1, appliedOn: '2026-11-01' });
+  });
+
+  it('uses stage 0 and no appliedOn for a status with null stage', async () => {
+    const res = await createApplication(ws.id, { company: 'D社', statusOptionId: ws.options['選考辞退'] });
+    expect(res.row).toMatchObject({ statusOptionId: ws.options['選考辞退'], stage: 0, appliedOn: null });
+  });
+
+  it('rejects a status or source of another workspace and invalid fields', async () => {
+    const other = await makeWorkspace(U, '別');
+    await expect(createApplication(ws.id, { company: 'E社', statusOptionId: other.options['内定'] })).resolves.toEqual({
+      ok: false,
+      error: t.optionNotFound,
+    });
+    await expect(createApplication(ws.id, { company: 'E社', sourceOptionId: other.sources['自己応募'] })).resolves.toEqual({
+      ok: false,
+      error: t.optionNotFound,
+    });
+    await expect(createApplication(ws.id, { company: 'E社', jobUrl: 'javascript:alert(1)' })).resolves.toMatchObject({
+      ok: false,
+      error: t.invalidUrl,
+    });
+    const [{ n }] = await admin`select count(*)::int as n from applications where workspace_id = ${ws.id}`;
+    expect(n).toBe(0);
+  });
 });
 
 describe('updateApplication', () => {

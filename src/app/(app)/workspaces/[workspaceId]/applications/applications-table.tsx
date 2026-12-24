@@ -7,7 +7,7 @@ import {
   type ColumnVisibilityState,
   type SortingState,
 } from '@tanstack/react-table';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { COLUMN_IDS, PRIORITIES, TEXT_LIMITS, type ColumnId } from '@/lib/applications/constants';
 import { formatDate, formatDay } from '@/lib/applications/format';
 import type { ApplicationPatch } from '@/lib/applications/schemas';
@@ -234,7 +234,6 @@ export function ApplicationsTable({
   onWidthsChange,
   sorting,
   onSortingChange,
-  footer,
   selection,
 }: {
   rows: ApplicationRow[];
@@ -244,7 +243,6 @@ export function ApplicationsTable({
   onWidthsChange: (w: Partial<Record<ColumnId, number>>) => void;
   sorting: SortingState;
   onSortingChange: (s: SortingState) => void;
-  footer?: ReactNode;
   /** 勾選（封存時傳 null，不顯示勾選框） */
   selection: { ids: Set<string>; onToggle: (id: string) => void; onToggleAll: () => void } | null;
 }) {
@@ -369,7 +367,6 @@ export function ApplicationsTable({
           ))}
         </tbody>
       </table>
-      {footer}
     </div>
   );
 }

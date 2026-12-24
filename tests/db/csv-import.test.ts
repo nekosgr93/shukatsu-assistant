@@ -47,7 +47,7 @@ const counts = async () => {
 };
 
 describe('importApplications', () => {
-  it('inserts rows, new options and one history record each', async () => {
+  it('inserts rows and new options without history records', async () => {
     const res = await importApplications(
       ws.id,
       payload({
@@ -69,14 +69,8 @@ describe('importApplications', () => {
     expect(opt.sort_order).toBe(top + 10);
     expect(res.options!.at(-1)).toMatchObject({ label: 'テスト不合格', stage: 1, sortOrder: top + 10 });
     expect(res.options).toHaveLength(14);
-    const h = await admin`
-      select a.company, sc.from_label, sc.to_label from status_changes sc
-      join applications a on a.id = sc.application_id
-      where sc.application_id in ${admin(res.rows!.map((r) => r.id))} order by a.company`;
-    expect(h).toEqual([
-      { company: 'A社', from_label: null, to_label: '面接不合格' },
-      { company: 'B社', from_label: null, to_label: 'テスト不合格' },
-    ]);
+    const [h] = await admin`select count(*)::int as n from status_changes where application_id in ${admin(res.rows!.map((r) => r.id))}`;
+    expect(h.n).toBe(0);
   });
 
   it('matches existing sources by label and creates missing ones once', async () => {

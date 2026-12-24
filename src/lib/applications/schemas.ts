@@ -54,9 +54,13 @@ export const applicationPatchSchema = z
 
 export type ApplicationPatch = z.infer<typeof applicationPatchSchema>;
 
-export const createApplicationSchema = z.object({
-  company: text('company').min(1, { error: ja.applications.companyRequired }),
+/** 新增應募：会社必填，其餘可編輯欄位與進捗選填（新增的 popup 一次送出）。 */
+export const createApplicationSchema = applicationPatchSchema.extend({
+  company: applicationPatchSchema.shape.company.unwrap(),
+  statusOptionId: z.uuid().optional(),
 });
+
+export type CreateApplicationInput = z.input<typeof createApplicationSchema>;
 
 export const idsSchema = z
   .array(z.uuid())

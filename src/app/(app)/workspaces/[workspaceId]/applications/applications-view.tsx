@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import { Notice } from '@/components/ui';
 import {
   changeStatus,
-  createApplication,
   deleteApplications,
   setPriority,
   updateApplication,
@@ -23,6 +22,7 @@ import { ApplicationsTable, type TableContext } from './applications-table';
 import { BatchBar } from './batch-bar';
 import { DetailPanel } from './detail-panel';
 import { ImportDialog } from './import-dialog';
+import { NewApplicationDialog } from './new-application-dialog';
 import { StatsCards } from './stats-cards';
 import { Toolbar } from './toolbar';
 
@@ -60,6 +60,7 @@ export function ApplicationsView({
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [batchBusy, setBatchBusy] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [adding, setAdding] = useState(false);
   const router = useRouter();
 
   // server 確認過的最新資料，與每列進行中的請求序號（只有最後一個請求的結果會套用到畫面）。
@@ -94,6 +95,15 @@ export function ApplicationsView({
     setNotice(ja.csvImport.imported(imported.length));
     // 匯入可能新增了進捗選項；重新取得 server 資料讓 options 更新
     router.refresh();
+  };
+
+  const closeAdding = useCallback(() => setAdding(false), []);
+  const onCreated = (row: ApplicationRow) => {
+    setAdding(false);
+    applyRows([row]);
+    // 新的列被目前的篩選或搜尋擋住時，提醒它不在顯示中
+    const visible = filterRows([row], view.filters, search, timezone).length > 0;
+    setNotice(visible ? t.added(row.company) : t.addedHidden(row.company));
   };
 
   const mutate = useCallback(
@@ -261,6 +271,7 @@ export function ApplicationsView({
         onSave={onSave}
         onReset={() => setView(savedView)}
         onImport={() => setImporting(true)}
+        onAdd={() => setAdding(true)}
         count={t.count(shown.length, rows.length)}
       />
 
@@ -314,18 +325,6 @@ export function ApplicationsView({
         onWidthsChange={(widths) => setView((v) => ({ ...v, columns: { ...v.columns, widths } }))}
         sorting={view.sort}
         onSortingChange={(sort) => setView((v) => ({ ...v, sort: sort as { id: ColumnId; desc: boolean }[] }))}
-        footer={
-          readOnly ? null : (
-            <NewRow
-              onCreate={async (company) => {
-                const res = await safeCall(() => createApplication(workspaceId, { company }));
-                if (res.ok && 'row' in res && res.row) applyRows([res.row]);
-                else if (!res.ok) setError(res.error);
-                return res.ok;
-              }}
-            />
-          )
-        }
       />
       {rows.length === 0 ? (
         <p className="text-sm text-stone-500">{t.empty}</p>
@@ -343,62 +342,17 @@ export function ApplicationsView({
         />
       )}
 
+      {adding && (
+        <NewApplicationDialog
+          workspaceId={workspaceId}
+          options={options}
+          sourceOptions={sourceOptions}
+          onClose={closeAdding}
+          onCreated={onCreated}
+        />
+      )}
+
       {openRow && <DetailPanel key={openRow.id} row={openRow} ctx={ctx} onClose={closePanel} onDelete={() => deleteOne(openRow.id)} />}
     </div>
-  );
-}
-
-/** 列表最下方的「＋ 新規」：輸入会社名後 Enter 新增，空白就取消。 */
-function NewRow({ onCreate }: { onCreate: (company: string) => Promise<boolean> }) {
-  const [adding, setAdding] = useState(false);
-  const [value, setValue] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  if (!adding) {
-    return (
-      <button
-        type="button"
-        className="w-full px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-50 hover:text-stone-800"
-        onClick={() => setAdding(true)}
-      >
-        {t.addNew}
-      </button>
-    );
-  }
-
-  return (
-    <form
-      className="px-2 py-1.5"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const company = value.trim();
-        if (!company) {
-          setAdding(false);
-          return;
-        }
-        setBusy(true);
-        const ok = await onCreate(company);
-        setBusy(false);
-        if (ok) setValue('');
-      }}
-    >
-      <input
-        autoFocus
-        aria-label={ja.applications.columns.company}
-        placeholder={t.newCompanyPlaceholder}
-        value={value}
-        disabled={busy}
-        maxLength={200}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={() => !value.trim() && setAdding(false)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            setValue('');
-            setAdding(false);
-          }
-        }}
-        className="block w-72 rounded border border-stone-400 bg-white px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-stone-300"
-      />
-    </form>
   );
 }

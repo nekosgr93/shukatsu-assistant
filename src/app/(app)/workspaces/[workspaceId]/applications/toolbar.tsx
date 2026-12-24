@@ -203,7 +203,7 @@ function summary(field: Field, f: ViewFilters, options: StatusOption[], sourceOp
   }
 }
 
-/** 篩選列：「＋ Filter」、啟用中的條件標籤、搜尋、欄位設定、Save／Reset。 */
+/** 篩選列：「＋ Filter」、啟用中的條件標籤、搜尋、欄位設定、Save／Reset、CSV 匯入、新增。 */
 export function Toolbar({
   filters,
   onFiltersChange,
@@ -220,6 +220,7 @@ export function Toolbar({
   onSave,
   onReset,
   onImport,
+  onAdd,
   count,
 }: {
   filters: ViewFilters;
@@ -237,6 +238,7 @@ export function Toolbar({
   onSave: () => void;
   onReset: () => void;
   onImport: () => void;
+  onAdd: () => void;
   count: string;
 }) {
   // 'pick' = 選欄位；Field = 編輯該欄位；null = 關閉
@@ -361,6 +363,11 @@ export function Toolbar({
         {!readOnly && (
           <Button type="button" className="px-3 py-1.5" disabled={!dirty || saving} onClick={onSave}>
             {t.saveView}
+          </Button>
+        )}
+        {!readOnly && (
+          <Button type="button" className="px-3 py-1.5" onClick={onAdd}>
+            {t.addNew}
           </Button>
         )}
       </div>
